@@ -135,6 +135,7 @@ namespace SparkingUnverum.UI
                     }
                 Global.ModList = Global.Game.Loadouts[Global.Game.CurrentLoadout];
                 Categories.RenameMod(_name, text);
+                GameUpdateMarks.RenameMod(_name, text);
                 Close();
             }
             catch (Exception ex)

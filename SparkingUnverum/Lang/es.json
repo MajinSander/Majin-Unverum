@@ -797,5 +797,20 @@
   "ReShade.Activated": "ReShade «{0}» puesto en el juego",
   "ReShade.SyncedBack": "Guardados en «{0}» {1} archivos que cambiaron en el juego",
   "Settings.Credits": "Créditos",
-  "Settings.CreditsFov": "Campo de visión (FOV): mod {0} de {1}, en Nexus Mods."
+  "Settings.CreditsFov": "Campo de visión (FOV): mod {0} de {1}, en Nexus Mods.",
+  "Marks.NewerTooltip": "Publicado o actualizado en GameBanana después de la última actualización del juego ({0}): seguramente ya funciona con ella",
+  "Marks.VerifiedTooltip": "Comprobado por ti: funciona con esta versión del juego (sellado el {0})",
+  "Marks.Verify": "Sellar: funciona con esta versión del juego",
+  "Marks.Unverify": "Quitar el sello",
+  "Marks.ClearAll": "Quitar todas las marcas",
+  "Marks.ClearConfirm": "¿Quitar todas las marcas y sellos de la lista de mods?\n\nLos mods que instales o actualices a partir de ahora se volverán a marcar si son posteriores a la actualización del juego.",
+  "Marks.Cleared": "Marcas de la lista de mods quitadas",
+  "Marks.GameUpdate": "Última actualización del juego: {0}…",
+  "Marks.GameUpdateManual": "{0} (puesta a mano)",
+  "Marks.GameUpdateUnknown": "desconocida",
+  "Marks.GameUpdateTitle": "Fecha de la última actualización del juego",
+  "Marks.GameUpdateLabel": "Fecha",
+  "Marks.GameUpdateHint": "Se lee de Steam. Escribe otra fecha para cambiarla, o déjalo vacío para volver a la de Steam.",
+  "Marks.InvalidDate": "No es una fecha válida. Escríbela como {0}, o déjalo vacío para usar la de Steam.",
+  "Marks.GameUpdateSet": "Última actualización del juego: {0}"
 }

@@ -15,9 +15,12 @@
             <ColumnDefinition Width="Auto"/>
             <ColumnDefinition/>
         </Grid.ColumnDefinitions>
-        <TextBlock Foreground="#f2f2f2" VerticalAlignment="Center" Margin="0,0,10,0" FontWeight="Bold" Text="{l:Tr Edit.Name}"/>
+        <TextBlock Name="LabelText" Foreground="#f2f2f2" VerticalAlignment="Center" Margin="0,0,10,0" FontWeight="Bold" Text="{l:Tr Edit.Name}"/>
         <TextBox Name="NameBox" Height="24" Background="#303030" BorderBrush="#353535" Foreground="#f2f2f2" Grid.Column="1" VerticalContentAlignment="Center" KeyDown="NameBox_KeyDown"/>
-        <TextBlock Name="ErrorText" Grid.Row="1" Grid.ColumnSpan="2" Foreground="#FFB0B0" Margin="0,6,0,0" TextWrapping="Wrap" Visibility="Collapsed"/>
+        <StackPanel Grid.Row="1" Grid.ColumnSpan="2">
+            <TextBlock Name="HintText" Foreground="#a2a2a2" Margin="0,6,0,0" TextWrapping="Wrap" Visibility="Collapsed"/>
+            <TextBlock Name="ErrorText" Foreground="#FFB0B0" Margin="0,6,0,0" TextWrapping="Wrap" Visibility="Collapsed"/>
+        </StackPanel>
         <StackPanel Grid.Row="2" Grid.ColumnSpan="2" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,12,0,0">
             <Button Click="Confirm_Click" Foreground="#f2f2f2" Height="28" MinWidth="110" Margin="0,0,20,0" Content="{l:Tr Common.Confirm}" IsDefault="True"/>
             <Button Click="Cancel_Click" Foreground="#f2f2f2" Height="28" MinWidth="110" Content="{l:Tr Common.Cancel}" IsCancel="True"/>
