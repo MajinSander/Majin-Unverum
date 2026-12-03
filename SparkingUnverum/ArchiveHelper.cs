@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using SharpCompress.Archives;
 using SharpCompress.Common;
+using SharpCompress.Readers;
 
 namespace SparkingUnverum
 {
@@ -11,8 +12,9 @@ namespace SparkingUnverum
         // Files GameBanana sometimes serves without an archive around them
         private static readonly string[] LooseExtensions = { ".pak", ".utoc", ".ucas", ".sig", ".json", ".lua", ".dll", ".txt" };
 
-        // Extracts zip, rar and 7z archives into destination, returns false if nothing was extracted
-        public static bool Extract(string archivePath, string destination)
+        // Extracts zip, rar and 7z archives into destination, returns false if nothing was extracted.
+        // progress: bytes written of all the files, and the file being extracted
+        public static bool Extract(string archivePath, string destination, IProgress<DownloadProgress> progress = null)
         {
             Directory.CreateDirectory(destination);
             if (LooseExtensions.Contains(Path.GetExtension(archivePath).ToLowerInvariant()))
@@ -20,20 +22,96 @@ namespace SparkingUnverum
                 File.Copy(archivePath, Path.Combine(destination, Path.GetFileName(archivePath)), true);
                 return true;
             }
-            var count = 0;
-            using (var archive = ArchiveFactory.OpenArchive(archivePath))
+            var options = new ExtractionOptions()
             {
-                foreach (var entry in archive.Entries.Where(x => !x.IsDirectory))
+                ExtractFullPath = true,
+                Overwrite = true
+            };
+            var count = 0;
+            long total = 0, done = 0, lastReport = -1;
+            var current = string.Empty;
+            // The bar moves inside each file too: Anime Accurate Aura has one 1 GB file and the window sat on it for
+            // minutes without moving. At most a report per MB so the window keeps up
+            void Report(long inFile, bool force = false)
+            {
+                var now = done + inFile;
+                if (progress == null || (!force && now - lastReport < 1024 * 1024))
+                    return;
+                lastReport = now;
+                progress.Report(new DownloadProgress(total > 0 ? (float)Math.Min(1, (double)now / total) : 0, now, total, current));
+            }
+            var readerOptions = new ReaderOptions { Progress = new SyncProgress<ProgressReport>(r => Report(r.BytesTransferred)) };
+            using (var archive = ArchiveFactory.OpenArchive(archivePath, readerOptions))
+            {
+                total = archive.Entries.Where(x => !x.IsDirectory).Sum(x => Math.Max(0, x.Size));
+                // Solid archives (most 7z) keep their files in one compressed block: opening a file on its own decompresses
+                // the block again from the start. Anime Accurate Aura (1.8 GB) took a minute per small file after the big
+                // one and seemed frozen. They are read once from start to end
+                if (archive.IsSolid || archive.Type == ArchiveType.SevenZip)
                 {
-                    entry.WriteToDirectory(destination, new ExtractionOptions()
+                    using var reader = archive.ExtractAllEntries();
+                    while (reader.MoveToNextEntry())
                     {
-                        ExtractFullPath = true,
-                        Overwrite = true
-                    });
-                    count++;
+                        if (reader.Entry.IsDirectory)
+                            continue;
+                        current = Path.GetFileName(reader.Entry.Key);
+                        Report(0, true);
+                        reader.WriteEntryToDirectory(destination, options);
+                        done += Math.Max(0, reader.Entry.Size);
+                        count++;
+                    }
                 }
+                else
+                {
+                    // Zip and rar entries don't report progress while they are written, they are copied here
+                    foreach (var entry in archive.Entries.Where(x => !x.IsDirectory))
+                    {
+                        current = Path.GetFileName(entry.Key);
+                        Report(0, true);
+                        WriteEntry(entry, destination, options, Report);
+                        done += Math.Max(0, entry.Size);
+                        count++;
+                    }
+                }
+                Report(0, true);
             }
             return count > 0;
+        }
+
+        // Writes one entry under destination like WriteToDirectory does, reporting the bytes written
+        private static void WriteEntry(IArchiveEntry entry, string destination, ExtractionOptions options, Action<long, bool> report)
+        {
+            var root = Path.GetFullPath(destination);
+            if (!root.EndsWith(Path.DirectorySeparatorChar))
+                root += Path.DirectorySeparatorChar;
+            var target = Path.GetFullPath(Path.Combine(root, entry.Key.Replace('\\', '/').TrimStart('/')));
+            // An entry like ../../x would land outside the mod folder
+            if (!target.StartsWith(root, StringComparison.OrdinalIgnoreCase))
+                throw new ExtractionException("Entry is trying to write a file outside of the destination directory: " + entry.Key);
+            Directory.CreateDirectory(Path.GetDirectoryName(target));
+            using (var input = entry.OpenEntryStream())
+            using (var output = new FileStream(target, FileMode.Create, FileAccess.Write, FileShare.None, 1024 * 1024))
+            {
+                var buffer = new byte[1024 * 1024];
+                long written = 0;
+                int read;
+                while ((read = input.Read(buffer, 0, buffer.Length)) > 0)
+                {
+                    output.Write(buffer, 0, read);
+                    written += read;
+                    report(written, false);
+                }
+            }
+            if (options.PreserveFileTime && entry.LastModifiedTime is DateTime modified)
+                File.SetLastWriteTime(target, modified);
+        }
+
+        // Calls back on the same thread, Progress<T> would post every report to the thread pool
+        private sealed class SyncProgress<T> : IProgress<T>
+        {
+            private readonly Action<T> action;
+            public SyncProgress(Action<T> action) => this.action = action;
+            public void Report(T value) => action(value);
         }
 
         // Mod content, used to tell it apart from settings the game wrote when the install date is unknown
