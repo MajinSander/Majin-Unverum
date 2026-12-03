@@ -37,6 +37,8 @@ Descarga mods de GameBanana sin salir del programa, instálalos con los botones 
 - **Descargas que no se rompen**: si GameBanana corta la conexión siguen desde donde iban, los archivos grandes bajan en varios trozos a la vez (unas 4 veces más rápido) y se comprueban con la suma de GameBanana.
 - **Actualizaciones más fiables**: mira los archivos de la página y no solo los avisos de actualización, así que detecta versiones nuevas aunque el autor cambie el nombre del archivo.
 - **Campo de visión (FOV)**: abre o cierra la cámara del juego con un deslizador que se imanta en los múltiplos de 10. Usa el mod SparkingFOV (de Zett, en Nexus Mods), que Majin Unverum pone en el juego si no lo tienes.
+- **Slots de ReShade**: guarda el ReShade del juego (con sus presets, shaders, add-ons y los archivos de DLSS u OptiScaler) en slots con nombre y cambia de uno a otro, o a ninguno, con un clic.
+- **Instalaciones con progreso**: al instalar o actualizar un mod sale una ventana con el archivo que se está descomprimiendo y una barra que avanza también dentro de los archivos grandes. Los .7z se descomprimen de una sola pasada.
 
 ## Descarga
 
@@ -67,6 +69,7 @@ Si venías de Sparking Unverum, Majin Unverum lee su configuración y tus mods t
 - **Compartir**: el botón de arriba a la derecha crea el código de tu lista (y el zip con los mods que no están en GameBanana) o importa la de un amigo.
 - **Plantilla**: la pestaña fina debajo de Categorías. Pulsa un personaje para ver sus trajes y sus mods.
 - **FOV**: la pestaña fina más pequeña, debajo de Plantilla. Guarda y la próxima vez que abras el juego verás la cámara nueva.
+- **ReShade**: el botón de arriba a la derecha, junto a Historial. Guarda el ReShade que tienes en un slot y elige cuál poner en el juego.
 - **Historial**: el botón de arriba a la derecha muestra cada cambio con un botón para volver a ese momento.
 - **Favoritos**: la estrella de cada mod de la tienda, o «Seguir» en su ficha para seguir a su autor; todo sale en el orden «★ Seguidos».
 - **Ajustes**: idioma, actualizaciones, importar desde el Unverum clásico, agrupar mods, liberar espacio y quitar todos los mods del juego.
@@ -103,6 +106,8 @@ Browse and download GameBanana mods inside the app, install them with the websit
 - Downloads that don't break: when GameBanana cuts the connection they go on from where they were, big files come in several pieces at once (about 4 times faster) and are checked against GameBanana's checksum.
 - More reliable updates: the files of the page are compared, not only update posts, so new versions are found even when the author renames the file.
 - Field of view (FOV): widen or narrow the game camera with a slider that snaps to multiples of 10. It uses the SparkingFOV mod (by Zett, on Nexus Mods), which Majin Unverum puts in the game if you don't have it.
+- ReShade slots: keep the game's ReShade (presets, shaders, add-ons and DLSS or OptiScaler files) in named slots and switch between them, or to none, in one click.
+- Installs with progress: installing or updating a mod shows the file being extracted and a bar that also moves inside big files. 7z archives are extracted in one pass.
 
 **Download:** from [Releases](https://github.com/MajinSander/Majin-Unverum/releases/latest) (Windows 10/11 x64). `MajinUnverum.exe` is the whole program in one file; the `-standalone` zip is the same in a folder; the small zip needs the [.NET 10 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/10.0).
 
