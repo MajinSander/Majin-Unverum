@@ -468,6 +468,15 @@
                                     <MenuItem Header="{l:Tr Main.OpenModFolder}" Click="OpenItem_Click"/>
                                     <MenuItem Header="{l:Tr Main.OpenModPage}" Click="OpenPageItem_Click"/>
                                     <MenuItem Header="{l:Tr Main.DeleteMod}" Click="DeleteItem_Click"/>
+                                    <Separator/>
+                                    <!-- Marks after an update of the game, see GameUpdateMarks.cs -->
+                                    <MenuItem Name="VerifyItem" Click="VerifyItem_Click">
+                                        <MenuItem.Icon>
+                                            <fa5:ImageAwesome Icon="Solid_CheckCircle" Height="12" Foreground="#5CB85C"/>
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem Header="{l:Tr Marks.ClearAll}" Click="ClearMarksItem_Click"/>
+                                    <MenuItem Name="GameUpdateItem" Click="GameUpdateItem_Click"/>
                                 </ContextMenu>
                             </DataGrid.ContextMenu>
                             <DataGrid.Columns>
@@ -494,6 +503,38 @@
                                         </Style>
                                     </DataGridTextColumn.ElementStyle>
                                 </DataGridTextColumn>
+                                <DataGridTemplateColumn Header="" Width="24" IsReadOnly="True">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Grid Background="Transparent" ToolTip="{Binding MarkTooltip}">
+                                                <fa5:ImageAwesome Icon="Solid_CalendarCheck" Height="12" Foreground="#4FA3E0">
+                                                    <fa5:ImageAwesome.Style>
+                                                        <Style TargetType="fa5:ImageAwesome">
+                                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding Mark}" Value="NewerThanGame">
+                                                                    <Setter Property="Visibility" Value="Visible"/>
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </fa5:ImageAwesome.Style>
+                                                </fa5:ImageAwesome>
+                                                <fa5:ImageAwesome Icon="Solid_CheckCircle" Height="13" Foreground="#5CB85C">
+                                                    <fa5:ImageAwesome.Style>
+                                                        <Style TargetType="fa5:ImageAwesome">
+                                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding Mark}" Value="Verified">
+                                                                    <Setter Property="Visibility" Value="Visible"/>
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </fa5:ImageAwesome.Style>
+                                                </fa5:ImageAwesome>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
                                 <DataGridTemplateColumn Header="" Width="28" IsReadOnly="True">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
