@@ -86,6 +86,7 @@ namespace SparkingUnverum.UI
             CapturePanel.Visibility = status.State == ReShadeState.None ? Visibility.Collapsed : Visibility.Visible;
             // A saved slot is taken out by choosing "No ReShade", copying it still makes a variant
             TakeOutBorder.Visibility = status.State == ReShadeState.Unknown ? Visibility.Visible : Visibility.Collapsed;
+            UpscalerButton.Visibility = UpscalerSettings.IsInstalled(paths) ? Visibility.Visible : Visibility.Collapsed;
 
             var rows = new List<ReShadeSlotRow>
             {
@@ -149,6 +150,8 @@ namespace SparkingUnverum.UI
                 chips.Add(Loc.T("ReShade.ChipAddons", string.Join(", ", info.Addons)));
             return chips;
         }
+
+        private void Upscaler_Click(object sender, RoutedEventArgs e) => new UpscalerWindow(paths) { Owner = this }.ShowDialog();
 
         // Changing the game's files with it open would fail halfway or leave it half done
         private bool GameClosed()
