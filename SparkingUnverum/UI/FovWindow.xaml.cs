@@ -38,9 +38,12 @@ namespace SparkingUnverum.UI
             {
                 SparkingFov.State.Installed => Loc.T("Fov.StateInstalled"),
                 SparkingFov.State.OtherDll => Loc.T("Fov.StateOtherDll", SparkingFov.DllName),
-                _ => Loc.T("Fov.StateMissing")
+                _ when SparkingFov.HasSource => Loc.T("Fov.StateMissing"),
+                _ => Loc.T("Fov.StateDownload")
             };
-            var usable = state != SparkingFov.State.OtherDll;
+            var needsDownload = state == SparkingFov.State.Missing && !SparkingFov.HasSource && !System.IO.File.Exists(SparkingFov.DllPath(paths));
+            DownloadButton.Visibility = needsDownload ? Visibility.Visible : Visibility.Collapsed;
+            var usable = state != SparkingFov.State.OtherDll && !needsDownload;
             PercentSlider.IsEnabled = MaximumSlider.IsEnabled = SaveButton.IsEnabled = ResetButton.IsEnabled = usable;
             RemovePanel.Visibility = state == SparkingFov.State.Installed ? Visibility.Visible : Visibility.Collapsed;
         }
@@ -71,7 +74,7 @@ namespace SparkingUnverum.UI
         {
             try
             {
-                if (SparkingFov.Install(paths) == SparkingFov.State.OtherDll)
+                if (SparkingFov.Install(paths) != SparkingFov.State.Installed)
                 {
                     ShowState();
                     return;
@@ -105,6 +108,16 @@ namespace SparkingUnverum.UI
         }
 
         private void ModPage_Click(object sender, RoutedEventArgs e) => Process.Start(new ProcessStartInfo(SparkingFov.ModUrl) { UseShellExecute = true });
+
+        // The mod isn't there and the program doesn't carry it: open its page, and look again when the window comes back
+        private void Download_Click(object sender, RoutedEventArgs e)
+        {
+            ModPage_Click(sender, e);
+            Activated -= Recheck;
+            Activated += Recheck;
+        }
+
+        private void Recheck(object sender, EventArgs e) => ShowState();
 
         private void Close_Click(object sender, RoutedEventArgs e) => Close();
     }

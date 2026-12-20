@@ -713,6 +713,59 @@ namespace SparkingUnverum
         {
             if (sender is FrameworkElement element && element.ContextMenu != null)
                 element.ContextMenu.Visibility = ModGrid.SelectedItem == null ? Visibility.Collapsed : Visibility.Visible;
+            // Seal or remove it, depending on what is selected
+            var mods = SelectedMods();
+            VerifyItem.Header = mods.Count > 0 && mods.All(m => m.Mark == CompatMark.Verified) ? Loc.T("Marks.Unverify") : Loc.T("Marks.Verify");
+            var game = GameUpdateMarks.GameUpdate;
+            var date = game == null ? Loc.T("Marks.GameUpdateUnknown") : GameUpdateMarks.FormatDate(game.Value);
+            GameUpdateItem.Header = Loc.T("Marks.GameUpdate", Global.config.GameUpdateDate != null ? Loc.T("Marks.GameUpdateManual", date) : date);
+        }
+
+        // Marks after an update of the game (GameUpdateMarks.cs)
+        private void RefreshMarks()
+        {
+            foreach (var mod in Global.ModList)
+                mod.InfoChanged();
+            Global.UpdateConfig();
+        }
+
+        private void VerifyItem_Click(object sender, RoutedEventArgs e)
+        {
+            var mods = SelectedMods();
+            if (mods.Count == 0)
+                return;
+            var verify = !mods.All(m => m.Mark == CompatMark.Verified);
+            foreach (var mod in mods)
+                GameUpdateMarks.SetVerified(mod.name, verify);
+            RefreshMarks();
+        }
+
+        private void ClearMarksItem_Click(object sender, RoutedEventArgs e)
+        {
+            if (MessageBox.Show(Loc.T("Marks.ClearConfirm"), Loc.T("Marks.ClearAll"), MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+                return;
+            GameUpdateMarks.ClearAll();
+            RefreshMarks();
+            Global.logger.WriteLine(Loc.T("Marks.Cleared"), LoggerType.Info);
+        }
+
+        private void GameUpdateItem_Click(object sender, RoutedEventArgs e)
+        {
+            var current = GameUpdateMarks.GameUpdate;
+            var example = GameUpdateMarks.FormatDate(DateTime.UtcNow);
+            var prompt = new PromptWindow(Loc.T("Marks.GameUpdateTitle"), current == null ? string.Empty : GameUpdateMarks.FormatDate(current.Value),
+                text => GameUpdateMarks.TryParseDate(text, out _) ? null : Loc.T("Marks.InvalidDate", example),
+                Loc.T("Marks.GameUpdateLabel"), Loc.T("Marks.GameUpdateHint"), true) { Owner = this };
+            if (prompt.ShowDialog() != true)
+                return;
+            GameUpdateMarks.TryParseDate(prompt.Result, out var date);
+            // The same day Steam says keeps following Steam (and its exact time)
+            if (date != null && GameUpdateMarks.Detected is DateTime detected && detected.ToLocalTime().Date == date.Value.ToLocalTime().Date)
+                date = null;
+            Global.config.GameUpdateDate = date;
+            var shown = GameUpdateMarks.GameUpdate;
+            Global.logger.WriteLine(Loc.T("Marks.GameUpdateSet", shown == null ? Loc.T("Marks.GameUpdateUnknown") : GameUpdateMarks.FormatDate(shown.Value)), LoggerType.Info);
+            RefreshMarks();
         }
 
         private List<Mod> SelectedMods() => ModGrid.SelectedItems.OfType<Mod>().ToList();

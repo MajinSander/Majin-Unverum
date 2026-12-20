@@ -20,6 +20,11 @@ namespace SparkingUnverum
             ModState.Unavailable => Loc.T("Main.StateUnavailable"),
             _ => null
         };
+        // Newer than the last update of the game, or checked by the user (right click)
+        [JsonIgnore]
+        public CompatMark Mark => GameUpdateMarks.Get(name);
+        [JsonIgnore]
+        public string MarkTooltip => GameUpdateMarks.Tooltip(name, Mark);
         [JsonIgnore]
         public string SizeText => ModInfo.Size(name) is long size ? StringConverters.FormatSize(size) : string.Empty;
         [JsonIgnore]
@@ -31,6 +36,8 @@ namespace SparkingUnverum
             PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(nameof(SizeText)));
             PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(nameof(State)));
             PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(nameof(StateTooltip)));
+            PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(nameof(Mark)));
+            PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(nameof(MarkTooltip)));
         }
     }
     // mod.json, same fields as the classic Unverum so mod folders can be shared between both
@@ -86,6 +93,12 @@ namespace SparkingUnverum
         // GameBanana mods marked with a star ("Mod:123") and authors followed in the store
         public List<string> FavoriteMods { get; set; } = new();
         public List<FollowedAuthor> FollowedAuthors { get; set; } = new();
+        // Last update of the game typed by the user, null = read it from Steam
+        public DateTime? GameUpdateDate { get; set; }
+        // Mods the user checked to work with the game, and when (a check older than the last update of the game isn't shown)
+        public Dictionary<string, DateTime> VerifiedMods { get; set; } = new();
+        // Last time the user removed every mark of the mod list
+        public DateTime? MarksClearedAt { get; set; }
     }
     public class FollowedAuthor
     {

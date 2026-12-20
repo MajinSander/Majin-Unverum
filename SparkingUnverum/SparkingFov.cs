@@ -8,8 +8,9 @@ using System.Text;
 namespace SparkingUnverum
 {
     // Field of view with SparkingFOV, a mod by another author (Nexus Mods 630): a version.dll next to the game
-    // that reads DBSZ_SparkingFOV.ini. To take it out of the program remove this file, UI/FovWindow,
-    // Resources/SparkingFOV with its lines in the .csproj, the FOV tab of MainWindow, the credit in Settings and the Fov.* texts
+    // that reads DBSZ_SparkingFOV.ini. Its files are not in the repository nor in the GitHub releases: the program
+    // takes them from Resources/SparkingFOV when it was built with them there (ignored by git), or from a SparkingFOV
+    // folder next to the exe. Without them the FOV window links to the mod page so it can be put in the game by hand
     public static class SparkingFov
     {
         public const string ModName = "SparkingFOV";
@@ -35,6 +36,18 @@ namespace SparkingUnverum
         public const int SnapRange = 3;
 
         public enum State { Missing, Installed, OtherDll }
+
+        // Folder next to the exe where the mod's files can be left, for a build without them inside
+        public static string LocalFolder => Path.Combine(Global.assemblyLocation, ModName);
+
+        // The program can put the mod in the game by itself: built with its files, or they are next to the exe
+        public static bool HasSource => Source(DllName) && Source(IniName);
+
+        private static bool Source(string name)
+        {
+            using var resource = Assembly.GetExecutingAssembly().GetManifestResourceStream("SparkingFOV/" + name);
+            return resource != null || File.Exists(Path.Combine(LocalFolder, name));
+        }
 
         public static string DllPath(GamePaths paths) => Path.Combine(paths.Win64, DllName);
         public static string IniPath(GamePaths paths) => Path.Combine(paths.Win64, IniName);
@@ -67,6 +80,15 @@ namespace SparkingUnverum
             var state = Check(paths);
             if (state != State.Missing)
                 return state;
+            // Without its files only a missing ini can be put back, the dll has to come from the mod page
+            if (!File.Exists(DllPath(paths)) && !HasSource)
+                return state;
+            if (File.Exists(DllPath(paths)) && !File.Exists(IniPath(paths)) && !Source(IniName))
+            {
+                Directory.CreateDirectory(paths.Win64);
+                Write(paths, DefaultPercent, DefaultMaximum);
+                return Check(paths);
+            }
             Directory.CreateDirectory(paths.Win64);
             if (!File.Exists(DllPath(paths)))
                 Extract(DllName, DllPath(paths));
@@ -78,8 +100,12 @@ namespace SparkingUnverum
 
         private static void Extract(string name, string target)
         {
-            var assembly = Assembly.GetExecutingAssembly();
-            using var resource = assembly.GetManifestResourceStream("SparkingFOV/" + name);
+            using var resource = Assembly.GetExecutingAssembly().GetManifestResourceStream("SparkingFOV/" + name);
+            if (resource == null)
+            {
+                File.Copy(Path.Combine(LocalFolder, name), target, true);
+                return;
+            }
             using var stream = new FileStream(target, FileMode.Create, FileAccess.Write);
             resource.CopyTo(stream);
         }
