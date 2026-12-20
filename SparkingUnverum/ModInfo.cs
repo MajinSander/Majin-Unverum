@@ -12,17 +12,23 @@ namespace SparkingUnverum
     {
         private static Dictionary<string, long> sizes = new(StringComparer.OrdinalIgnoreCase);
         private static HashSet<string> linked = new(StringComparer.OrdinalIgnoreCase);
+        // lastupdate (GameBanana) and installed of mod.json, for the marks after an update of the game
+        private static Dictionary<string, (DateTime? LastUpdate, DateTime? Installed)> dates = new(StringComparer.OrdinalIgnoreCase);
 
         public static long? Size(string name) => name != null && sizes.TryGetValue(name, out var size) ? size : null;
         public static bool IsLinked(string name) => name != null && linked.Contains(name);
+        public static DateTime? LastUpdate(string name) => name != null && dates.TryGetValue(name, out var d) ? d.LastUpdate : null;
+        public static DateTime? Installed(string name) => name != null && dates.TryGetValue(name, out var d) ? d.Installed : null;
         public static long Total => sizes.Values.Sum();
 
         public static async Task Scan()
         {
-            var (newSizes, newLinked) = await Task.Run(() =>
+            var (newSizes, newLinked, newDates) = await Task.Run(() =>
             {
+                GameUpdateMarks.Refresh();
                 var s = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
                 var l = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                var d = new Dictionary<string, (DateTime?, DateTime?)>(StringComparer.OrdinalIgnoreCase);
                 if (Directory.Exists(Global.ModsPath))
                     foreach (var folder in Directory.GetDirectories(Global.ModsPath))
                     {
@@ -33,13 +39,16 @@ namespace SparkingUnverum
                         }
                         catch { }
                         var metadata = ModDownloader.ReadMetadata(folder);
+                        if (metadata != null)
+                            d[name] = (metadata.lastupdate, metadata.installed);
                         if (metadata?.homepage != null && GameBananaApi.TryParseProfileUrl(metadata.homepage.ToString(), out _, out _))
                             l.Add(name);
                     }
-                return (s, l);
+                return (s, l, d);
             });
             sizes = newSizes;
             linked = newLinked;
+            dates = newDates;
         }
     }
 
