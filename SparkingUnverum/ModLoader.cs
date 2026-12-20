@@ -596,6 +596,13 @@ namespace SparkingUnverum
                                 deployment.Copy(file, Path.Combine(paths.Ue4ssMods, Path.GetFileName(file)), mod.name);
                         ue4ss = true;
                     }
+                    // Mods packed like the game folder ("merge with your root"): their UE4SS mods are in Binaries\Win64\Mods.
+                    // The ones UE4SS brings itself are skipped, Majin Unverum installs its own UE4SS
+                    foreach (var rootMods in RootUe4ssMods(modPath))
+                    {
+                        deployment.Folder(rootMods, Path.Combine(paths.Ue4ssMods, Path.GetFileName(rootMods)), mod.name);
+                        ue4ss = true;
+                    }
                     foreach (var logicModDirectory in Directory.GetDirectories(modPath, "*LogicMods", SearchOption.AllDirectories))
                     {
                         deployment.CopyDirectory(logicModDirectory, paths.LogicMods, mod.name);
@@ -619,6 +626,12 @@ namespace SparkingUnverum
                             Global.logger.WriteLine(Loc.T("Build.AddingAsi", Path.GetFileName(file)), LoggerType.Info);
                             deployment.Copy(file, target, mod.name);
                         }
+
+                    // ReShade, upscalers and dll injectors are never put in the game by a build: say so instead of keeping quiet
+                    var leftOut = ModInspector.Inspect(modPath);
+                    if (leftOut.Injector.Count > 0)
+                        Global.logger.WriteLine(Loc.T("Build.InjectorIgnored", mod.name, ModInspector.Describe(leftOut),
+                            string.Join(", ", leftOut.Injector.Take(4).Select(i => Path.GetFileName(i.Path))) + (leftOut.Injector.Count > 4 ? "…" : "")), LoggerType.Warning);
 
                     // Loose files
                     foreach (var file in Directory.GetFiles(modPath, "*", SearchOption.AllDirectories).Where(x => !InPlugin(x)))
@@ -786,7 +799,14 @@ namespace SparkingUnverum
             File.WriteAllText(path, content);
         }
 
-        private static bool IsZeroSparkJson(string file)
+        // UE4SS mod folders of a mod packed like the game folder: <...>\Binaries\Win64\Mods\<mod>, without UE4SS's own
+        internal static IEnumerable<string> RootUe4ssMods(string modPath) =>
+            Directory.GetDirectories(modPath, "Mods", new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint, IgnoreInaccessible = true })
+                .Where(d => Path.GetFileName(Path.GetDirectoryName(d)).Equals("Win64", StringComparison.OrdinalIgnoreCase))
+                .SelectMany(Directory.GetDirectories)
+                .Where(d => !DefaultUe4ssMods.Contains(Path.GetFileName(d), StringComparer.OrdinalIgnoreCase));
+
+        internal static bool IsZeroSparkJson(string file)
         {
             try
             {
