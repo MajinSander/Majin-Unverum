@@ -76,6 +76,16 @@ namespace SparkingUnverum
         // Mod folder name -> state shown with an icon in the mod list
         private static Dictionary<string, ModState> states = new(StringComparer.OrdinalIgnoreCase);
         public static ModState GetState(string name) => name != null && states.TryGetValue(name, out var state) ? state : ModState.None;
+        // Mods from Nexus Mods are checked apart, their states join the ones of GameBanana
+        public static void AddStates(IEnumerable<string> updates, IEnumerable<string> unavailable)
+        {
+            var merged = new Dictionary<string, ModState>(states, StringComparer.OrdinalIgnoreCase);
+            foreach (var name in unavailable)
+                merged[name] = ModState.Unavailable;
+            foreach (var name in updates)
+                merged[name] = ModState.UpdateAvailable;
+            states = merged;
+        }
 
         // Looks for updates of every mod downloaded from GameBanana, without asking anything
         public static async Task<UpdateCheckResult> CheckForUpdates()

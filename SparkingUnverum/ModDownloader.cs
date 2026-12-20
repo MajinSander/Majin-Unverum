@@ -285,7 +285,7 @@ namespace SparkingUnverum
             return null;
         }
 
-        private static string UniqueFolderName(string name)
+        internal static string UniqueFolderName(string name)
         {
             var candidate = name;
             var counter = 2;
@@ -418,7 +418,7 @@ namespace SparkingUnverum
             return null;
         }
 
-        private static void TryDelete(string path)
+        internal static void TryDelete(string path)
         {
             try
             {

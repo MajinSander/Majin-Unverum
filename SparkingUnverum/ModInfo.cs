@@ -41,7 +41,7 @@ namespace SparkingUnverum
                         var metadata = ModDownloader.ReadMetadata(folder);
                         if (metadata != null)
                             d[name] = (metadata.lastupdate, metadata.installed);
-                        if (metadata?.homepage != null && GameBananaApi.TryParseProfileUrl(metadata.homepage.ToString(), out _, out _))
+                        if (metadata?.homepage != null && (GameBananaApi.TryParseProfileUrl(metadata.homepage.ToString(), out _, out _) || NexusApi.TryParseModUrl(metadata.homepage.ToString(), out _)))
                             l.Add(name);
                     }
                 return (s, l, d);
