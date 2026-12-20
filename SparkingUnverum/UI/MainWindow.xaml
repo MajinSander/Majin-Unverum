@@ -400,6 +400,8 @@
                                 <RowDefinition/>
                                 <RowDefinition Height="4"/>
                                 <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="4"/>
+                                <RowDefinition Height="Auto"/>
                             </Grid.RowDefinitions>
                             <Button Name="CategoriesTab" Style="{StaticResource ThinTab}"
                                     ToolTip="{l:Tr Main.CategoriesTooltip}" AutomationProperties.Name="{l:Tr Main.CategoriesTab}" Click="CategoriesTab_Click">
@@ -429,6 +431,18 @@
                                 <StackPanel VerticalAlignment="Center">
                                     <fa5:ImageAwesome Icon="Solid_Eye" Height="10" Foreground="#c2c2c2" Margin="0,0,0,5"/>
                                     <TextBlock Text="{l:Tr Fov.Tab}" Foreground="#c2c2c2" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center">
+                                        <TextBlock.LayoutTransform>
+                                            <RotateTransform Angle="90"/>
+                                        </TextBlock.LayoutTransform>
+                                    </TextBlock>
+                                </StackPanel>
+                            </Button>
+                            <!-- DLSS / FSR of fakekey2k's Upscaler and the frame limit (see UpscalerSettings.cs) -->
+                            <Button Name="UpscalerTab" Grid.Row="6" Height="52" Style="{StaticResource ThinTab}"
+                                    ToolTip="{l:Tr Upscaler.TabTooltip}" AutomationProperties.Name="{l:Tr Upscaler.Tab}" Click="UpscalerTab_Click">
+                                <StackPanel VerticalAlignment="Center">
+                                    <fa5:ImageAwesome Icon="Solid_Desktop" Height="10" Foreground="#c2c2c2" Margin="0,0,0,5"/>
+                                    <TextBlock Text="{l:Tr Upscaler.Tab}" Foreground="#c2c2c2" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center">
                                         <TextBlock.LayoutTransform>
                                             <RotateTransform Angle="90"/>
                                         </TextBlock.LayoutTransform>
