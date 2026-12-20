@@ -36,7 +36,7 @@ Descarga mods de GameBanana sin salir del programa, instálalos con los botones 
 - **Tienda de mods**: se abre como la página del juego en GameBanana, marca lo NUEVO y ACTUALIZADO desde tu última visita, avisa de los mods que tienes con versión nueva (y los actualiza desde ahí), enseña lo que necesita cada mod, y guarda favoritos y autores que sigues en «★ Seguidos».
 - **Descargas que no se rompen**: si GameBanana corta la conexión siguen desde donde iban, los archivos grandes bajan en varios trozos a la vez (unas 4 veces más rápido) y se comprueban con la suma de GameBanana.
 - **Actualizaciones más fiables**: mira los archivos de la página y no solo los avisos de actualización, así que detecta versiones nuevas aunque el autor cambie el nombre del archivo.
-- **Campo de visión (FOV)**: abre o cierra la cámara del juego con un deslizador que se imanta en los múltiplos de 10. Usa el mod SparkingFOV (de Zett, en Nexus Mods), que Majin Unverum pone en el juego si no lo tienes.
+- **Campo de visión (FOV)**: abre o cierra la cámara del juego con un deslizador que se imanta en los múltiplos de 10. Usa el mod SparkingFOV (de Zett, en Nexus Mods): si no lo tienes en el juego, la pestaña FOV te da el botón para descargarlo.
 - **Slots de ReShade**: guarda el ReShade del juego (con sus presets, shaders, add-ons y los archivos de DLSS u OptiScaler) en slots con nombre y cambia de uno a otro, o a ninguno, con un clic.
 - **Instalaciones con progreso**: al instalar o actualizar un mod sale una ventana con el archivo que se está descomprimiendo y una barra que avanza también dentro de los archivos grandes. Los .7z se descomprimen de una sola pasada.
 
@@ -105,7 +105,7 @@ Browse and download GameBanana mods inside the app, install them with the websit
 - Mod store: opens like the GameBanana page of the game, tags what is NEW or UPDATED since your last visit, shows installed mods with a newer version (and updates them from there), shows what each mod needs, and keeps favorites and followed authors in "★ Followed".
 - Downloads that don't break: when GameBanana cuts the connection they go on from where they were, big files come in several pieces at once (about 4 times faster) and are checked against GameBanana's checksum.
 - More reliable updates: the files of the page are compared, not only update posts, so new versions are found even when the author renames the file.
-- Field of view (FOV): widen or narrow the game camera with a slider that snaps to multiples of 10. It uses the SparkingFOV mod (by Zett, on Nexus Mods), which Majin Unverum puts in the game if you don't have it.
+- Field of view (FOV): widen or narrow the game camera with a slider that snaps to multiples of 10. It uses the SparkingFOV mod (by Zett, on Nexus Mods): if it isn't in the game, the FOV tab gives you a button to download it.
 - ReShade slots: keep the game's ReShade (presets, shaders, add-ons and DLSS or OptiScaler files) in named slots and switch between them, or to none, in one click.
 - Installs with progress: installing or updating a mod shows the file being extracted and a bar that also moves inside big files. 7z archives are extracted in one pass.
 

@@ -706,6 +706,8 @@
   "Fov.StateInstalled": "The SparkingFOV mod is in the game.",
   "Fov.StateMissing": "The SparkingFOV mod is not in the game: Majin Unverum will put it there when you save.",
   "Fov.StateOtherDll": "The game folder already has a {0} from another mod. So it doesn't break, SparkingFOV can't be added until you remove that mod.",
+  "Fov.StateDownload": "The SparkingFOV mod isn't in the game. Download it from Nexus Mods and put its version.dll and DBSZ_SparkingFOV.ini in the game folder (SparkingZERO\\Binaries\\Win64). Majin Unverum will find it when you come back here.",
+  "Fov.Download": "Download SparkingFOV (Nexus Mods)",
   "Fov.Reset": "Defaults",
   "Fov.ResetTooltip": "Back to 100 % with a maximum of 120°",
   "Fov.Save": "Save",
