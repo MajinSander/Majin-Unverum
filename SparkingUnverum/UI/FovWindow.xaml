@@ -34,6 +34,13 @@
                 AutomationProperties.Name="{l:Tr Fov.Maximum}"/>
 
         <TextBlock Name="StatusText" Margin="0,14,0,0" Foreground="#a2a2a2" FontSize="13" TextWrapping="Wrap"/>
+        <Button Name="DownloadButton" Margin="0,10,0,0" Height="34" FontSize="14" FontWeight="Bold" Background="#C25E0C" Foreground="#f2f2f2"
+                Click="Download_Click" Visibility="Collapsed">
+            <StackPanel Orientation="Horizontal">
+                <fa5:ImageAwesome Icon="Solid_Download" Height="13" Foreground="#f2f2f2" Margin="0,0,8,0"/>
+                <TextBlock Text="{l:Tr Fov.Download}"/>
+            </StackPanel>
+        </Button>
 
         <Grid Margin="0,14,0,0">
             <Grid.ColumnDefinitions>
