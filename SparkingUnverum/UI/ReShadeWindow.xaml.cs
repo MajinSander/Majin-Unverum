@@ -137,6 +137,8 @@ namespace SparkingUnverum.UI
                 chips.Add(Loc.T("ReShade.ChipFrameGen", info.DlssFrameGen));
             if (info.OptiScaler != null)
                 chips.Add(Loc.T("ReShade.ChipOptiScaler", info.OptiScaler));
+            if (info.Upscaler != null)
+                chips.Add(info.Upscaler);
             if (info.Preset != null)
                 chips.Add(Loc.T("ReShade.ChipPreset", Path.GetFileNameWithoutExtension(info.Preset), info.Techniques));
             if (info.Presets.Count > 1)

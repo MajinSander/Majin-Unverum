@@ -909,6 +909,7 @@ namespace SparkingUnverum
             if (nameWindow.directory == null)
                 return;
             var destination = nameWindow.directory;
+            var existed = Directory.Exists(destination);
             try
             {
                 await Task.Run(() =>
@@ -934,6 +935,18 @@ namespace SparkingUnverum
                         }
                     }
                 });
+                // A ReShade, an upscaler or an archive with nothing to install is not kept as a mod
+                var content = await Task.Run(() => ModInspector.Inspect(destination));
+                var answer = existed ? InspectAnswer.Keep : ModInspectorDialog.Ask(content, Path.GetFileName(destination), this, true);
+                if (answer != InspectAnswer.Keep)
+                {
+                    await Task.Run(() => Directory.Delete(destination, true));
+                    Global.logger.WriteLine(Loc.T("Inspect.NotAdded", Path.GetFileName(destination)), LoggerType.Info);
+                    Refresh();
+                    if (answer == InspectAnswer.DiscardOpenReShade)
+                        ReShade_Click(null, null);
+                    return;
+                }
                 Global.logger.WriteLine(Loc.T("Main.ModCreated", Path.GetFileName(destination)), LoggerType.Info);
             }
             catch (Exception ex)

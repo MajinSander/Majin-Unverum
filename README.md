@@ -39,6 +39,8 @@ Descarga mods de GameBanana sin salir del programa, instálalos con los botones 
 - **Campo de visión (FOV)**: abre o cierra la cámara del juego con un deslizador que se imanta en los múltiplos de 10. Usa el mod SparkingFOV (de Zett, en Nexus Mods): si no lo tienes en el juego, la pestaña FOV te da el botón para descargarlo.
 - **Slots de ReShade**: guarda el ReShade del juego (con sus presets, shaders, add-ons y los archivos de DLSS u OptiScaler) en slots con nombre y cambia de uno a otro, o a ninguno, con un clic.
 - **Instalaciones con progreso**: al instalar o actualizar un mod sale una ventana con el archivo que se está descomprimiendo y una barra que avanza también dentro de los archivos grandes. Los .7z se descomprimen de una sola pasada.
+- **Sabe qué no es un mod**: si arrastras o descargas un ReShade, un upscaler (DLSS, FSR, OptiScaler) o un inyector `.dll`, te avisa y no lo mete en la lista, porque va a mano junto al exe del juego (y luego se guarda con el botón ReShade). Si el archivo no trae nada instalable, pregunta antes de añadirlo.
+- **Mods con forma de carpeta del juego** («merge with your root»): sus mods de UE4SS de `Binaries\Win64\Mods` se instalan también.
 
 ## Descarga
 
@@ -108,6 +110,8 @@ Browse and download GameBanana mods inside the app, install them with the websit
 - Field of view (FOV): widen or narrow the game camera with a slider that snaps to multiples of 10. It uses the SparkingFOV mod (by Zett, on Nexus Mods): if it isn't in the game, the FOV tab gives you a button to download it.
 - ReShade slots: keep the game's ReShade (presets, shaders, add-ons and DLSS or OptiScaler files) in named slots and switch between them, or to none, in one click.
 - Installs with progress: installing or updating a mod shows the file being extracted and a bar that also moves inside big files. 7z archives are extracted in one pass.
+- Knows what isn't a mod: a ReShade, an upscaler (DLSS, FSR, OptiScaler) or a `.dll` injector you drag in or download is not added to the list, with a warning, since it goes by hand next to the game's exe (then the ReShade button keeps it in a slot). Archives with nothing to install are only added if you say so.
+- Mods packed like the game folder ("merge with your root"): their UE4SS mods in `Binaries\Win64\Mods` are installed too.
 
 **Download:** from [Releases](https://github.com/MajinSander/Majin-Unverum/releases/latest) (Windows 10/11 x64). `MajinUnverum.exe` is the whole program in one file; the `-standalone` zip is the same in a folder; the small zip needs the [.NET 10 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/10.0).
 

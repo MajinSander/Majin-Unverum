@@ -142,6 +142,7 @@ namespace SparkingUnverum
             var cancellation = new CancellationTokenSource();
             string kept = null;
             var installedBefore = replace ? ReadMetadata(destination)?.installed : null;
+            var archives = new List<string>();
             foreach (var file in fileBox.SelectedFiles)
             {
                 var url = file.Id == preselectedFile && preselectedUrl != null ? preselectedUrl : file.DownloadUrl;
@@ -173,9 +174,41 @@ namespace SparkingUnverum
                 }
                 finally
                 {
-                    TryDelete(archive);
+                    archives.Add(archive);
                 }
             }
+
+            // A ReShade, an upscaler or an archive with nothing to install is not kept as a new mod; updates only tell it in the log
+            if (extractedAny)
+            {
+                var content = await Task.Run(() => ModInspector.Inspect(destination));
+                if (replace)
+                {
+                    if (content.Kind != ModContentKind.Mod)
+                        Global.logger.WriteLine(Loc.T("Inspect.UpdateLog", submission.Title, content.Kind == ModContentKind.Empty ? Loc.T("Inspect.Nothing") : ModInspector.Describe(content)), LoggerType.Warning);
+                }
+                else
+                {
+                    string keptArchive = null;
+                    if (content.Kind == ModContentKind.Injector && archives.Count == 1)
+                    {
+                        keptArchive = ModInspectorDialog.KeepArchive(archives[0]);
+                        if (keptArchive != null)
+                            archives.Clear();
+                    }
+                    var answer = ModInspectorDialog.Ask(content, submission.Title, Application.Current?.MainWindow, false, keptArchive);
+                    if (answer != InspectAnswer.Keep)
+                    {
+                        foreach (var archive in archives)
+                            TryDelete(archive);
+                        await Task.Run(() => { if (Directory.Exists(destination)) Directory.Delete(destination, true); });
+                        Global.logger.WriteLine(Loc.T("Inspect.NotAdded", submission.Title), LoggerType.Info);
+                        return null;
+                    }
+                }
+            }
+            foreach (var archive in archives)
+                TryDelete(archive);
 
             // Nothing extracted: everything goes back as it was
             if (kept != null)
