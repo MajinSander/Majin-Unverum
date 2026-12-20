@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Text;
 
@@ -15,6 +16,7 @@ namespace SparkingUnverum
     {
         public const string ModName = "SparkingFOV";
         public const string Author = "Zett";
+        public const long NexusId = 630;
         public const string ModUrl = "https://www.nexusmods.com/dragonballsparkingzero/mods/630";
         public const string IniName = "DBSZ_SparkingFOV.ini";
         public const string DllName = "version.dll";
@@ -96,6 +98,24 @@ namespace SparkingUnverum
                 Extract(IniName, IniPath(paths));
             Global.logger?.WriteLine(Loc.T("Fov.Installed", paths.Win64), LoggerType.Info);
             return Check(paths);
+        }
+
+        // Files of the mod downloaded from Nexus: its version.dll (with the mod's text inside) and its ini, kept next to the exe
+        public static bool TakeFiles(string folder)
+        {
+            var dll = Directory.EnumerateFiles(folder, DllName, SearchOption.AllDirectories).FirstOrDefault(IsOurs);
+            if (dll == null)
+                return false;
+            var ini = Path.Combine(Path.GetDirectoryName(dll), IniName);
+            if (!File.Exists(ini))
+                ini = Directory.EnumerateFiles(folder, IniName, SearchOption.AllDirectories).FirstOrDefault();
+            Directory.CreateDirectory(LocalFolder);
+            File.Copy(dll, Path.Combine(LocalFolder, DllName), true);
+            if (ini != null)
+                File.Copy(ini, Path.Combine(LocalFolder, IniName), true);
+            else
+                File.WriteAllText(Path.Combine(LocalFolder, IniName), $"[{Section}]\r\n{MultiplierKey}=1.0\r\n{MaximumKey}={DefaultMaximum}\r\n");
+            return true;
         }
 
         private static void Extract(string name, string target)
