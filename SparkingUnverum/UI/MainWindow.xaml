@@ -824,6 +824,11 @@
                     </Border>
                 </Grid>
             </TabItem>
+
+            <!-- Nexus Mods browser -->
+            <TabItem Name="NexusTab" Selector.Selected="OnNexusTabSelected" FontSize="18" Header="Nexus Mods">
+                <ui:NexusBrowser x:Name="NexusPanel"/>
+            </TabItem>
         </TabControl>
     </Grid>
 </Window>
