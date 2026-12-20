@@ -61,6 +61,8 @@ namespace SparkingUnverum
         public string Dlss { get; set; }
         public string DlssFrameGen { get; set; }
         public string OptiScaler { get; set; }
+        // An upscaler that is not OptiScaler, by its own name and version
+        public string Upscaler { get; set; }
         public bool HasReShade { get; set; }
     }
 
@@ -110,7 +112,13 @@ namespace SparkingUnverum
             "dsound.dll", "version.dll", "dwmapi.dll", "ue4ss.dll", "opengl32.dll", "patternsleuth_bind.dll", "UE4SS-settings.ini",
             SparkingFov.IniName, "UE4SS.log", "UE4SS_ObjectDump.txt"
         };
-        private static readonly HashSet<string> ProtectedFolders = new(StringComparer.OrdinalIgnoreCase) { "Mods", "plugins" };
+        private static readonly HashSet<string> ProtectedFolders = new(StringComparer.OrdinalIgnoreCase) { "Mods", "plugins", "ue4ss", "D3D12" };
+        // Files that tell a folder of Win64 holds an upscaler (the DBSZ Upscaler keeps its DLSS/FSR/Streamline files in Win64\Upscaler)
+        private static bool IsUpscalerPart(string name) =>
+            name.StartsWith("nvngx_dlss", StringComparison.OrdinalIgnoreCase) && name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)
+            || name.Equals("sl.interposer.dll", StringComparison.OrdinalIgnoreCase)
+            || name.StartsWith("amd_fidelityfx_", StringComparison.OrdinalIgnoreCase) && name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)
+            || name.StartsWith("libxess", StringComparison.OrdinalIgnoreCase) && name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase);
         private static readonly string[] ShaderFolders = { "reshade-shaders", "reshade-presets", "reshade-addons" };
 
         private static readonly JsonSerializerOptions Json = new() { WriteIndented = true, Converters = { new JsonStringEnumConverter() } };
@@ -191,6 +199,19 @@ namespace SparkingUnverum
             foreach (var folder in folders)
                 foreach (var file in Directory.GetFiles(System.IO.Path.Combine(win64, folder), "*", SearchOption.AllDirectories))
                     found.TryAdd(System.IO.Path.GetRelativePath(win64, file).Replace('/', '\\'), ReShadeFileKind.Shader);
+            // Folders of an upscaler, with all their files (dlls, its ini, its logs)
+            foreach (var dir in Directory.GetDirectories(win64))
+            {
+                var name = System.IO.Path.GetFileName(dir);
+                if (ProtectedFolders.Contains(name) || folders.Contains(name))
+                    continue;
+                var files = Directory.GetFiles(dir, "*", SearchOption.AllDirectories);
+                if (!files.Any(f => IsUpscalerPart(System.IO.Path.GetFileName(f))))
+                    continue;
+                foreach (var file in files)
+                    found.TryAdd(System.IO.Path.GetRelativePath(win64, file).Replace('/', '\\'),
+                        file.EndsWith(".log", StringComparison.OrdinalIgnoreCase) ? ReShadeFileKind.Log : ReShadeFileKind.Upscaler);
+            }
             // Only upscaler files without ReShade, OptiScaler or a config of ReShade: still worth a slot
             return found.Select(f =>
             {
@@ -208,6 +229,9 @@ namespace SparkingUnverum
             var product = VersionString(bytes, "ProductName") ?? "";
             if (product.Contains("OptiScaler", StringComparison.OrdinalIgnoreCase) || Contains(bytes, "OptiScaler"))
                 return ReShadeFileKind.Upscaler;
+            // Other upscalers that load as dxgi.dll, like fakekey2k's Upscaler (DBSZ Upscaler) with DLSS/FSR through Streamline
+            if (product.Contains("Upscaler", StringComparison.OrdinalIgnoreCase) || Contains(bytes, "sl.interposer.dll") || Contains(bytes, "nvngx_dlss.dll"))
+                return product.Contains("ReShade", StringComparison.OrdinalIgnoreCase) ? ReShadeFileKind.Dll : ReShadeFileKind.Upscaler;
             if (product.Contains("ReShade", StringComparison.OrdinalIgnoreCase) || Contains(bytes, "ReShade"))
                 return ReShadeFileKind.Dll;
             return null;
@@ -332,15 +356,25 @@ namespace SparkingUnverum
                 }
             info.Effects = list.Count(f => f.Path.EndsWith(".fx", StringComparison.OrdinalIgnoreCase));
             info.Addons = list.Where(f => f.Kind == ReShadeFileKind.Addon).Select(f => System.IO.Path.GetFileNameWithoutExtension(f.Path)).ToList();
-            var dlss = list.FirstOrDefault(f => f.Path.Equals("nvngx_dlss.dll", StringComparison.OrdinalIgnoreCase));
+            bool Named(ReShadeFile f, string name) => System.IO.Path.GetFileName(f.Path).Equals(name, StringComparison.OrdinalIgnoreCase);
+            var dlss = list.FirstOrDefault(f => Named(f, "nvngx_dlss.dll"));
             if (dlss != null)
                 info.Dlss = DllVersion(Full(dlss)) ?? "?";
-            var frameGen = list.FirstOrDefault(f => f.Path.Equals("nvngx_dlssg.dll", StringComparison.OrdinalIgnoreCase));
+            var frameGen = list.FirstOrDefault(f => Named(f, "nvngx_dlssg.dll"));
             if (frameGen != null)
                 info.DlssFrameGen = DllVersion(Full(frameGen)) ?? "?";
             var opti = list.FirstOrDefault(f => f.Kind == ReShadeFileKind.Upscaler && f.Path.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)
                 && ProxyDlls.Contains(f.Path, StringComparer.OrdinalIgnoreCase));
-            if (opti != null || list.Any(f => f.Path.Equals("OptiScaler.ini", StringComparison.OrdinalIgnoreCase)))
+            string optiProduct = null;
+            if (opti != null)
+                try { optiProduct = VersionString(File.ReadAllBytes(Full(opti)), "ProductName"); } catch { }
+            if (opti != null && optiProduct != null && !optiProduct.Contains("OptiScaler", StringComparison.OrdinalIgnoreCase))
+            {
+                // Another upscaler: its own name ("fakekey2k's Upscaler for DRAGON BALL: Sparking! ZERO") and version
+                var cut = optiProduct.IndexOf(" for ", StringComparison.OrdinalIgnoreCase);
+                info.Upscaler = (cut > 0 ? optiProduct[..cut] : optiProduct) + (DllVersion(Full(opti)) is { } v ? " " + v : "");
+            }
+            else if (opti != null || list.Any(f => f.Path.Equals("OptiScaler.ini", StringComparison.OrdinalIgnoreCase)))
                 info.OptiScaler = opti != null ? DllVersion(Full(opti)) ?? "?" : "?";
             return info;
         }
