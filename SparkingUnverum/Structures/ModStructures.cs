@@ -59,6 +59,9 @@ namespace SparkingUnverum
         public DateTime? installed { get; set; }
         // Majin Unverum only: newest file of the GameBanana page when the user skipped an update, older ones aren't news
         public DateTime? filesseen { get; set; }
+        // Majin Unverum only, mods from Nexus Mods: the file that was downloaded and its version
+        public long? nexusfile { get; set; }
+        public string version { get; set; }
     }
     public class Config
     {
@@ -99,6 +102,17 @@ namespace SparkingUnverum
         public Dictionary<string, DateTime> VerifiedMods { get; set; } = new();
         // Last time the user removed every mark of the mod list
         public DateTime? MarksClearedAt { get; set; }
+        // Nexus Mods: the user's personal API key, encrypted for the Windows user (see NexusApi.ApiKey)
+        public string NexusKey { get; set; }
+        // Nexus Mods account of that key, shown in Settings
+        public string NexusUser { get; set; }
+        public bool NexusPremium { get; set; }
+        // nxm:// links ("Mod Manager Download" on nexusmods.com) open in Majin Unverum; the previous handler is kept to give it back
+        public bool NexusHandler { get; set; }
+        public string NexusPreviousHandler { get; set; }
+        // The Nexus tab: order and +18
+        public int? NexusSort { get; set; }
+        public bool NexusAdult { get; set; }
     }
     public class FollowedAuthor
     {

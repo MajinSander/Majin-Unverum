@@ -24,6 +24,8 @@ namespace SparkingUnverum.UI
             ModUpdatesCheckbox.IsChecked = Global.config.CheckModUpdatesOnStart;
             AboutText.Text = Loc.T("Settings.AboutText", App.Version);
             CreditsFovText.Text = Loc.T("Settings.CreditsFov", SparkingFov.ModName, SparkingFov.Author);
+            ShowNexusAccount();
+            NexusHandlerCheckbox.IsChecked = RegistryConfig.NxmIsOurs();
             loading = false;
         }
 
@@ -104,6 +106,83 @@ namespace SparkingUnverum.UI
             var ok = RegistryConfig.InstallGBHandler();
             MessageBox.Show(ok ? Loc.T("Settings.RegisterLinksDone") : Loc.T("Settings.RegisterLinksError"), "Majin Unverum", MessageBoxButton.OK,
                 ok ? MessageBoxImage.Information : MessageBoxImage.Warning);
+        }
+
+        // ---------- Nexus Mods ----------
+
+        private void ShowNexusAccount()
+        {
+            if (!NexusApi.HasKey)
+                NexusAccountText.Text = Loc.T("Settings.NexusNoKey");
+            else
+                NexusAccountText.Text = Loc.T(Global.config.NexusPremium ? "Settings.NexusPremium" : "Settings.NexusFree", Global.config.NexusUser ?? "?");
+        }
+
+        private async void NexusCheck_Click(object sender, RoutedEventArgs e)
+        {
+            var key = NexusKeyBox.Password.Trim();
+            if (key.Length == 0)
+                key = NexusApi.ApiKey;
+            if (string.IsNullOrEmpty(key))
+            {
+                MessageBox.Show(Loc.T("Settings.NexusPaste"), "Majin Unverum", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+            IsEnabled = false;
+            NexusAccountText.Text = Loc.T("Settings.NexusChecking");
+            try
+            {
+                var account = await NexusApi.Validate(key);
+                NexusApi.ApiKey = key;
+                Global.config.NexusUser = account.Name;
+                Global.config.NexusPremium = account.Premium;
+                Global.UpdateConfig();
+                NexusKeyBox.Clear();
+                ShowNexusAccount();
+                Global.logger.WriteLine(NexusAccountText.Text, LoggerType.Info);
+            }
+            catch (Exception ex)
+            {
+                NexusAccountText.Text = ex.Message;
+            }
+            finally
+            {
+                IsEnabled = true;
+            }
+        }
+
+        private void NexusForget_Click(object sender, RoutedEventArgs e)
+        {
+            NexusApi.ApiKey = null;
+            Global.config.NexusUser = null;
+            Global.config.NexusPremium = false;
+            Global.UpdateConfig();
+            NexusKeyBox.Clear();
+            ShowNexusAccount();
+        }
+
+        private void NexusKeyPage_Click(object sender, RoutedEventArgs e) => NexusDownloader.OpenUrl(NexusApi.ApiKeyPage);
+
+        private void NexusHandler_Click(object sender, RoutedEventArgs e)
+        {
+            if (NexusHandlerCheckbox.IsChecked == true)
+            {
+                var previous = RegistryConfig.NxmCommand();
+                if (previous != null && !RegistryConfig.NxmIsOurs()
+                    && MessageBox.Show(Loc.T("Settings.NexusHandlerTaken", previous), "Majin Unverum", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+                {
+                    NexusHandlerCheckbox.IsChecked = false;
+                    return;
+                }
+                if (!NexusDownloader.EnableHandler())
+                {
+                    NexusHandlerCheckbox.IsChecked = false;
+                    MessageBox.Show(Loc.T("Settings.RegisterLinksError"), "Majin Unverum", MessageBoxButton.OK, MessageBoxImage.Warning);
+                }
+            }
+            else
+                NexusDownloader.DisableHandler();
+            NexusHandlerCheckbox.IsChecked = RegistryConfig.NxmIsOurs();
         }
 
         private static void Open(string path)

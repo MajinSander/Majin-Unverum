@@ -41,6 +41,7 @@ Descarga mods de GameBanana sin salir del programa, instálalos con los botones 
 - **Instalaciones con progreso**: al instalar o actualizar un mod sale una ventana con el archivo que se está descomprimiendo y una barra que avanza también dentro de los archivos grandes. Los .7z se descomprimen de una sola pasada.
 - **Sabe qué no es un mod**: si arrastras o descargas un ReShade, un upscaler (DLSS, FSR, OptiScaler) o un inyector `.dll`, te avisa y no lo mete en la lista, porque va a mano junto al exe del juego (y luego se guarda con el botón ReShade). Si el archivo no trae nada instalable, pregunta antes de añadirlo.
 - **Mods con forma de carpeta del juego** («merge with your root»): sus mods de UE4SS de `Binaries\Win64\Mods` se instalan también.
+- **Nexus Mods**: pestaña para buscar y descargar mods de Nexus. Pega tu clave personal de API en Ajustes: con cuenta Premium se descargan directos y con cuenta gratuita el botón «Mod Manager Download» de la web los manda a Majin Unverum (enlaces `nxm://`, se devuelven a Vortex si los tenía). Busca sus actualizaciones y enlaza solo los que arrastras descargados a mano. La pestaña FOV descarga SparkingFOV desde Nexus.
 
 ## Descarga
 
@@ -112,6 +113,7 @@ Browse and download GameBanana mods inside the app, install them with the websit
 - Installs with progress: installing or updating a mod shows the file being extracted and a bar that also moves inside big files. 7z archives are extracted in one pass.
 - Knows what isn't a mod: a ReShade, an upscaler (DLSS, FSR, OptiScaler) or a `.dll` injector you drag in or download is not added to the list, with a warning, since it goes by hand next to the game's exe (then the ReShade button keeps it in a slot). Archives with nothing to install are only added if you say so.
 - Mods packed like the game folder ("merge with your root"): their UE4SS mods in `Binaries\Win64\Mods` are installed too.
+- Nexus Mods: a tab to search and download Nexus mods. Paste your personal API key in Settings: Premium accounts download directly, free accounts use the website's "Mod Manager Download" button, which hands the download to Majin Unverum (`nxm://` links, given back to Vortex if it had them). Updates are checked, and archives downloaded by hand and dragged in are linked to their page. The FOV tab downloads SparkingFOV from Nexus.
 
 **Download:** from [Releases](https://github.com/MajinSander/Majin-Unverum/releases/latest) (Windows 10/11 x64). `MajinUnverum.exe` is the whole program in one file; the `-standalone` zip is the same in a folder; the small zip needs the [.NET 10 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/10.0).
 

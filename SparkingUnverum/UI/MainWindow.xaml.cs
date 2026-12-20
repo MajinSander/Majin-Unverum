@@ -37,6 +37,8 @@ namespace SparkingUnverum
             foreach (var message in Global.StartupMessages)
                 Global.logger.WriteLine(Loc.T(message.Key, message.Args), message.Type);
             Global.StartupMessages.Clear();
+            NexusDownloader.OpenSettings = () => Dispatcher.BeginInvoke(() => Settings_Click(null, null));
+            NexusPanel.Installed = Refresh;
 
             // Last saved window settings
             if (Global.config.Height != null && Global.config.Height >= MinHeight)
@@ -148,7 +150,8 @@ namespace SparkingUnverum
                 return;
             }
             Global.logger.WriteLine(Loc.T("Download.OneClick"), LoggerType.Info);
-            var folder = await new ModDownloader().ProtocolDownload(message);
+            // "Mod Manager Download" on nexusmods.com
+            var folder = NexusApi.IsNxm(message) ? await new NexusDownloader().FromNxm(message) : await new ModDownloader().ProtocolDownload(message);
             if (folder != null)
                 Refresh();
         }
@@ -181,9 +184,24 @@ namespace SparkingUnverum
             Global.logger.WriteLine(Loc.T("Update.Checking"), LoggerType.Info);
             SetBusy(true);
             UpdateCheckResult result;
+            var nexus = new List<NexusUpdates.Pending>();
             try
             {
                 result = await ModUpdater.CheckForUpdates();
+                try
+                {
+                    var (pending, unavailable) = await NexusUpdates.Check();
+                    nexus = pending;
+                    ModUpdater.AddStates(pending.Select(p => p.Name), unavailable);
+                    if (pending.Count > 0)
+                        Global.logger.WriteLine(Loc.T("Nexus.UpdatesFound", pending.Count, string.Join(", ", pending.Select(p => p.Name))), LoggerType.Info);
+                    if (unavailable.Count > 0)
+                        Global.logger.WriteLine(Loc.T("Nexus.UnavailableList", unavailable.Count, string.Join(", ", unavailable)), LoggerType.Info);
+                }
+                catch (Exception e)
+                {
+                    Global.logger.WriteLine(Loc.T("Nexus.FetchError", e.Message), LoggerType.Warning);
+                }
             }
             finally
             {
@@ -192,6 +210,8 @@ namespace SparkingUnverum
                 ModGrid.Items.Refresh();
                 ApplyModFilter(true);
             }
+            if (nexus.Count > 0)
+                await OfferNexusUpdates(nexus);
             if (result.Pending.Count == 0)
                 return;
             var window = new UpdatesWindow(result.Pending) { Owner = this };
@@ -214,6 +234,25 @@ namespace SparkingUnverum
             Refresh();
             ModGrid.Items.Refresh();
             ApplyModFilter(true);
+        }
+
+        // Updates of mods from Nexus Mods: Premium downloads them now, free accounts get the page of each file
+        private async Task OfferNexusUpdates(List<NexusUpdates.Pending> pending)
+        {
+            var lines = string.Join("\n", pending.Select(p => $"• {p.Name}: {p.File.Name} {p.File.Version}".TrimEnd()));
+            if (MessageBox.Show(Loc.T("Nexus.UpdatesAsk", lines), "Majin Unverum", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes
+                || GameIsRunning("Game.ActionUpdate"))
+                return;
+            SetBusy(true);
+            try
+            {
+                foreach (var update in pending)
+                    await new NexusDownloader().Download(update.Mod.Id, update.File.Id, true);
+            }
+            finally
+            {
+                SetBusy(false);
+            }
         }
 
         private void OnModified(object sender, FileSystemEventArgs e)
@@ -904,7 +943,7 @@ namespace SparkingUnverum
         private static readonly string[] ArchiveExtensions = { ".zip", ".rar", ".7z" };
         private async Task CreateMod(string[] files)
         {
-            var nameWindow = new EditWindow(files.Length == 1 ? Path.GetFileNameWithoutExtension(files[0]) : null, true, true) { Owner = this };
+            var nameWindow = new EditWindow(files.Length == 1 ? NexusApi.NameOfDownload(files[0]) ?? Path.GetFileNameWithoutExtension(files[0]) : null, true, true) { Owner = this };
             nameWindow.ShowDialog();
             if (nameWindow.directory == null)
                 return;
@@ -948,6 +987,9 @@ namespace SparkingUnverum
                     return;
                 }
                 Global.logger.WriteLine(Loc.T("Main.ModCreated", Path.GetFileName(destination)), LoggerType.Info);
+                // Downloaded by hand from nexusmods.com: its name says the mod, its size the file, so updates can be found
+                if (!existed && files.Length == 1 && File.Exists(files[0]) && ModDownloader.ReadMetadata(destination)?.homepage == null)
+                    await NexusDownloader.Link(destination, files[0]);
             }
             catch (Exception ex)
             {
@@ -1336,6 +1378,12 @@ namespace SparkingUnverum
         private int PerPage => (PerPageBox.SelectedIndex + 1) * 10;
 
         private void OnManagerTabSelected(object sender, RoutedEventArgs e) { }
+
+        private void OnNexusTabSelected(object sender, RoutedEventArgs e)
+        {
+            if (e.OriginalSource == NexusTab)
+                NexusPanel.Open();
+        }
 
         private void OnBrowserTabSelected(object sender, RoutedEventArgs e)
         {

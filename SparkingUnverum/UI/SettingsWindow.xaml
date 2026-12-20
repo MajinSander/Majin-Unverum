@@ -83,6 +83,26 @@
             </StackPanel>
         </Button>
 
+        <TextBlock Style="{StaticResource SectionTitle}" Text="Nexus Mods"/>
+        <TextBlock Text="{l:Tr Settings.NexusHelp}" Foreground="#c2c2c2" FontSize="13" TextWrapping="Wrap" Margin="0,0,0,6"/>
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <PasswordBox Name="NexusKeyBox" Height="32" FontSize="14" VerticalContentAlignment="Center" Background="#353535" Foreground="#f2f2f2" BorderBrush="#494949"
+                         ToolTip="{l:Tr Settings.NexusKeyTooltip}"/>
+            <Button Grid.Column="1" Style="{StaticResource SettingButton}" Margin="6,0,0,0" Click="NexusCheck_Click" Content="{l:Tr Settings.NexusCheck}"/>
+            <Button Grid.Column="2" Style="{StaticResource SettingButton}" Margin="6,0,0,0" Click="NexusForget_Click" Content="{l:Tr Settings.NexusForget}"/>
+        </Grid>
+        <TextBlock Name="NexusAccountText" Foreground="#c2c2c2" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,0"/>
+        <TextBlock Margin="0,4,0,0" FontSize="13">
+            <Hyperlink Foreground="#F28C1E" Click="NexusKeyPage_Click"><Run Text="{l:Tr Settings.NexusKeyPage}"/></Hyperlink>
+        </TextBlock>
+        <CheckBox Name="NexusHandlerCheckbox" Content="{l:Tr Settings.NexusHandler}" ToolTip="{l:Tr Settings.NexusHandlerTooltip}" Margin="0,6,0,0"
+                  Click="NexusHandler_Click"/>
+
         <TextBlock Style="{StaticResource SectionTitle}" Text="{l:Tr Settings.Folders}"/>
         <UniformGrid Columns="2">
             <Button Style="{StaticResource SettingButton}" Margin="0,3,4,3" Click="OpenMods_Click" Content="{l:Tr Settings.OpenMods}"/>

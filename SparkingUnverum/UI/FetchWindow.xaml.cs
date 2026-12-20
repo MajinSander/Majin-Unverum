@@ -26,6 +26,32 @@ namespace SparkingUnverum
 
         private async void Fetch()
         {
+            // A page of Nexus Mods: its info, and the file is found by the size of the mod when it's the same
+            if (NexusApi.TryParseModUrl(UrlBox.Text, out var nexusId))
+            {
+                ConfirmButton.IsEnabled = false;
+                try
+                {
+                    var mod = await NexusApi.GetMod(nexusId);
+                    if (mod == null || !mod.Available)
+                    {
+                        ErrorText.Text = Loc.T("Nexus.Unavailable", mod?.Name ?? nexusId.ToString());
+                        ErrorText.Visibility = Visibility.Visible;
+                        ConfirmButton.IsEnabled = true;
+                        return;
+                    }
+                    NexusDownloader.WriteMetadata(Path.Combine(Global.ModsPath, _mod.name), mod, null, false);
+                    success = true;
+                    Close();
+                }
+                catch (Exception ex)
+                {
+                    ErrorText.Text = ex.Message;
+                    ErrorText.Visibility = Visibility.Visible;
+                    ConfirmButton.IsEnabled = true;
+                }
+                return;
+            }
             if (!GameBananaApi.TryParseProfileUrl(UrlBox.Text.Trim(), out var model, out var id))
             {
                 ErrorText.Text = Loc.T("Fetch.InvalidUrl");

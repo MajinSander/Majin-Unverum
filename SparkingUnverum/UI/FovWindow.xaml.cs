@@ -109,12 +109,32 @@ namespace SparkingUnverum.UI
 
         private void ModPage_Click(object sender, RoutedEventArgs e) => Process.Start(new ProcessStartInfo(SparkingFov.ModUrl) { UseShellExecute = true });
 
-        // The mod isn't there and the program doesn't carry it: open its page, and look again when the window comes back
-        private void Download_Click(object sender, RoutedEventArgs e)
+        // The mod isn't there and the program doesn't carry it: download it from Nexus Mods (Premium right away,
+        // free accounts through the website), and look again when it arrives or the window comes back
+        private async void Download_Click(object sender, RoutedEventArgs e)
         {
-            ModPage_Click(sender, e);
             Activated -= Recheck;
             Activated += Recheck;
+            NexusDownloader.FovDownloaded -= FovArrived;
+            NexusDownloader.FovDownloaded += FovArrived;
+            DownloadButton.IsEnabled = false;
+            try
+            {
+                await new NexusDownloader().Download(SparkingFov.NexusId);
+            }
+            finally
+            {
+                DownloadButton.IsEnabled = true;
+                ShowState();
+            }
+        }
+
+        private void FovArrived() => Dispatcher.BeginInvoke(ShowState);
+
+        protected override void OnClosed(EventArgs e)
+        {
+            NexusDownloader.FovDownloaded -= FovArrived;
+            base.OnClosed(e);
         }
 
         private void Recheck(object sender, EventArgs e) => ShowState();

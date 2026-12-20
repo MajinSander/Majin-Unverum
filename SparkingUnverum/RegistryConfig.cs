@@ -30,6 +30,66 @@ namespace SparkingUnverum
         }
         public const string ListType = "MajinUnverum.List";
 
+        // nxm:// links of the "Mod Manager Download" buttons of nexusmods.com. Vortex and Mod Organizer use them too:
+        // the command that was there is kept so it can be given back
+        private const string NxmKey = @"Software\Classes\nxm";
+        public static string NxmCommand()
+        {
+            try
+            {
+                using var command = Registry.CurrentUser.OpenSubKey(NxmKey + @"\shell\open\command");
+                return command?.GetValue("") as string;
+            }
+            catch
+            {
+                return null;
+            }
+        }
+        public static string OwnNxmCommand => $"\"{Environment.ProcessPath}\" -download \"%1\"";
+        public static bool NxmIsOurs() => NxmCommand() is { } command && command.Contains(System.IO.Path.GetFileName(Environment.ProcessPath), StringComparison.OrdinalIgnoreCase)
+            && command.Contains("-download", StringComparison.OrdinalIgnoreCase);
+
+        public static bool InstallNxmHandler()
+        {
+            var appPath = Environment.ProcessPath;
+            try
+            {
+                using var reg = Registry.CurrentUser.CreateSubKey(NxmKey);
+                reg.SetValue("", "URL:nxm");
+                reg.SetValue("URL Protocol", "");
+                using (var icon = reg.CreateSubKey("DefaultIcon"))
+                    icon.SetValue("", $"\"{appPath}\",0");
+                using var command = reg.CreateSubKey(@"shell\open\command");
+                command.SetValue("", OwnNxmCommand);
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        // Gives nxm:// back to the program that had it (Vortex, Mod Organizer), or removes it if nobody had it
+        public static bool RestoreNxmHandler(string previous)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(previous))
+                {
+                    if (NxmIsOurs())
+                        Registry.CurrentUser.DeleteSubKeyTree(NxmKey, false);
+                    return true;
+                }
+                using var command = Registry.CurrentUser.CreateSubKey(NxmKey + @"\shell\open\command");
+                command.SetValue("", previous);
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
         public static bool InstallGBHandler()
         {
             var appPath = Environment.ProcessPath;
