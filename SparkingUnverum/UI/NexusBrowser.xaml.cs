@@ -6,7 +6,6 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
-using System.Windows.Media.Imaging;
 
 namespace SparkingUnverum.UI
 {
@@ -16,29 +15,9 @@ namespace SparkingUnverum.UI
         public NexusMod Mod { get; init; }
         public string InstalledFolder { get; init; }
         public bool IsInstalled => InstalledFolder != null;
-        public BitmapImage Image
-        {
-            get
-            {
-                var uri = Mod.Thumbnail ?? Mod.Picture;
-                if (uri == null)
-                    return null;
-                try
-                {
-                    var image = new BitmapImage();
-                    image.BeginInit();
-                    image.UriSource = uri;
-                    image.DecodePixelWidth = 400;
-                    image.CacheOption = BitmapCacheOption.OnLoad;
-                    image.EndInit();
-                    return image;
-                }
-                catch
-                {
-                    return null;
-                }
-            }
-        }
+        // A Uri, like the GameBanana store: the binding (IsAsync) reads it on another thread and WPF makes the image
+        // on the UI thread. A BitmapImage made here belonged to that other thread and the list could not show it
+        public Uri Image => Mod.Thumbnail ?? Mod.Picture;
         public string Byline => string.Join(" · ", new[]
         {
             Mod.Author,
