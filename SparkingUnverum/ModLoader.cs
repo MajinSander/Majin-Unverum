@@ -540,6 +540,8 @@ namespace SparkingUnverum
             var ue4ss = false;
             var usesModLoader = false;
             var songPacks = 0;
+            // .asi files put in plugins by hand that a mod replaces
+            var handAsis = new List<string>();
             List<string> zeroSparkJsons = null;
             var looseAssets = new List<(string File, string Folder)>();
             try
@@ -621,11 +623,20 @@ namespace SparkingUnverum
                             .Where(x => Path.GetExtension(x).Equals(".asi", StringComparison.OrdinalIgnoreCase) || Path.GetExtension(x).Equals(".ini", StringComparison.OrdinalIgnoreCase)))
                         {
                             var target = Path.Combine(paths.AsiPlugins, Path.GetFileName(file));
-                            // Never replace files that were already in the game, like the UTOC bypass itself
                             if (File.Exists(target) && !old.Contains(target) && !deployment.Plan.ContainsKey(target))
                             {
-                                Global.logger.WriteLine(Loc.T("Build.AsiExists", Path.GetFileName(file)), LoggerType.Info);
-                                continue;
+                                // The UTOC bypass and .ini files already in the game (settings) are never replaced
+                                if (!Path.GetExtension(file).Equals(".asi", StringComparison.OrdinalIgnoreCase) || IsBypass(target))
+                                {
+                                    Global.logger.WriteLine(Loc.T("Build.AsiExists", Path.GetFileName(file)), LoggerType.Info);
+                                    continue;
+                                }
+                                // An older copy put there by hand: the mod's version replaces it, the old one goes to Backups
+                                if (!ArchiveHelper.SameContent(file, target))
+                                {
+                                    handAsis.Add(target);
+                                    Global.logger.WriteLine(Loc.T("Build.AsiReplaced", Path.GetFileName(file), mod.name), LoggerType.Info);
+                                }
                             }
                             Global.logger.WriteLine(Loc.T("Build.AddingAsi", Path.GetFileName(file)), LoggerType.Info);
                             deployment.Copy(file, target, mod.name);
@@ -712,6 +723,13 @@ namespace SparkingUnverum
                 if (ue4ss)
                     keep.Add(Path.Combine(paths.Ue4ssMods, "mods.txt"));
                 result.Removed += Clean(paths, keep, old, movies, splash, sound);
+                if (handAsis.Count > 0)
+                {
+                    var backupRoot = Path.Combine(Global.BackupsPath, DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss"));
+                    foreach (var asi in handAsis)
+                        MoveToBackup(asi, paths, backupRoot);
+                    Global.logger.WriteLine(Loc.T("Build.BackedUp", handAsis.Count, backupRoot), LoggerType.Warning);
+                }
                 Execute(deployment, result);
                 manifest.Files.AddRange(deployment.Plan.Keys);
 
@@ -830,6 +848,9 @@ namespace SparkingUnverum
                 .Where(d => Path.GetFileName(Path.GetDirectoryName(d)).Equals("Win64", StringComparison.OrdinalIgnoreCase))
                 .SelectMany(Directory.GetDirectories)
                 .Where(d => !DefaultUe4ssMods.Contains(Path.GetFileName(d), StringComparer.OrdinalIgnoreCase));
+
+        // The signature/UTOC bypass Majin Unverum installs itself
+        private static bool IsBypass(string file) => Path.GetFileName(file).Equals("DBSparkingZeroUTOCBypass.asi", StringComparison.OrdinalIgnoreCase);
 
         // Files of Vanilla Song Loader music packs in a folder: each .acb with the .json of the same name next to it
         public static List<string> SongPackFiles(string folder)

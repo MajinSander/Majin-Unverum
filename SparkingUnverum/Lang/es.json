@@ -100,6 +100,7 @@
   "Build.CopiedPaks": "Copiados {0} paks de {1} (prioridad {2})",
   "Build.AddingAsi": "Añadiendo plugin ASI: {0}",
   "Build.AsiExists": "{0} ya está en la carpeta plugins del juego, se deja el que había",
+  "Build.AsiReplaced": "{0} estaba puesto a mano en plugins: se cambia por el de {1} y el viejo va a Backups",
   "Build.AddingZeroSpark": "Añadiendo JSON de ZeroSpark: {0}",
   "Build.MissingModLoader": "Algunos mods activados necesitan el SparkingZERO Mod Loader y no está en el perfil",
   "Build.AddingSongPack": "Añadiendo pack de música de Vanilla Song Loader: {0} (de {1})",
