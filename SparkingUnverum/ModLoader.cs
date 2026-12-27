@@ -15,6 +15,9 @@ namespace SparkingUnverum
         public bool Success;
         // SparkingZERO Mod Loader (SZModLib/ZeroSpark) is needed by some enabled mods but isn't part of the loadout
         public bool MissingModLoader;
+        // Music packs are enabled but Vanilla Song Loader isn't in the loadout nor in the game
+        public bool MissingSongLoader;
+        public int SongPacks;
         public int Conflicts;
         public int Linked;
         public int Copied;
@@ -536,6 +539,7 @@ namespace SparkingUnverum
             var priority = 0;
             var ue4ss = false;
             var usesModLoader = false;
+            var songPacks = 0;
             List<string> zeroSparkJsons = null;
             var looseAssets = new List<(string File, string Folder)>();
             try
@@ -626,6 +630,19 @@ namespace SparkingUnverum
                             Global.logger.WriteLine(Loc.T("Build.AddingAsi", Path.GetFileName(file)), LoggerType.Info);
                             deployment.Copy(file, target, mod.name);
                         }
+
+                    // Vanilla Song Loader music packs (.acb with its .json) go to the Music folder of the loader,
+                    // which is then installed file by file instead of as a link
+                    foreach (var pack in SongPackFiles(modPath).Where(x => !InPlugin(x)))
+                    {
+                        deployment.Copy(pack, Path.Combine(paths.SongLoaderMusic, Path.GetFileName(pack)), mod.name);
+                        if (Path.GetExtension(pack).Equals(".acb", StringComparison.OrdinalIgnoreCase))
+                        {
+                            Global.logger.WriteLine(Loc.T("Build.AddingSongPack", Path.GetFileNameWithoutExtension(pack), mod.name), LoggerType.Info);
+                            songPacks++;
+                        }
+                        usesModLoader = true;
+                    }
 
                     // ReShade, upscalers and dll injectors are never put in the game by a build: say so instead of keeping quiet
                     var leftOut = ModInspector.Inspect(modPath);
@@ -764,6 +781,14 @@ namespace SparkingUnverum
                     result.MissingModLoader = true;
                     Global.logger.WriteLine(Loc.T("Build.MissingModLoader"), LoggerType.Warning);
                 }
+                // Music packs without the loader do nothing: it is either in an enabled mod or was put in the game by hand
+                result.SongPacks = songPacks;
+                if (songPacks > 0 && !deployment.AllFolders.ContainsKey(paths.SongLoader)
+                    && !(File.Exists(Path.Combine(paths.SongLoader, SparkingGame.SongLoaderName + ".uplugin")) && !previous.Folders.ContainsKey(paths.SongLoader)))
+                {
+                    result.MissingSongLoader = true;
+                    Global.logger.WriteLine(Loc.T("Build.MissingSongLoader", songPacks), LoggerType.Warning);
+                }
                 result.Conflicts = deployment.Conflicts;
                 result.Success = true;
                 Global.logger.WriteLine(Loc.T("Build.Summary", result.Linked, result.Copied, result.Unchanged, result.Removed,
@@ -805,6 +830,32 @@ namespace SparkingUnverum
                 .Where(d => Path.GetFileName(Path.GetDirectoryName(d)).Equals("Win64", StringComparison.OrdinalIgnoreCase))
                 .SelectMany(Directory.GetDirectories)
                 .Where(d => !DefaultUe4ssMods.Contains(Path.GetFileName(d), StringComparer.OrdinalIgnoreCase));
+
+        // Files of Vanilla Song Loader music packs in a folder: each .acb with the .json of the same name next to it
+        public static List<string> SongPackFiles(string folder)
+        {
+            var result = new List<string>();
+            foreach (var acb in Directory.GetFiles(folder, "*.acb", AllNoLinks))
+            {
+                if (!IsSongPackFile(acb))
+                    continue;
+                result.Add(acb);
+                result.Add(Path.ChangeExtension(acb, ".json"));
+            }
+            return result;
+        }
+
+        // A .acb of a music pack or its .json: the builder of Vanilla Song Loader always makes both with the same name
+        public static bool IsSongPackFile(string file)
+        {
+            var extension = Path.GetExtension(file).ToLowerInvariant();
+            if (extension != ".acb" && extension != ".json")
+                return false;
+            var acb = Path.ChangeExtension(file, ".acb");
+            var json = Path.ChangeExtension(file, ".json");
+            // A ZeroSpark json is never a music pack, even with a .acb of its name
+            return File.Exists(acb) && File.Exists(json) && !IsZeroSparkJson(json);
+        }
 
         internal static bool IsZeroSparkJson(string file)
         {

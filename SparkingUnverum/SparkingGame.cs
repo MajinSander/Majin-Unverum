@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 
 namespace SparkingUnverum
 {
@@ -16,6 +16,9 @@ namespace SparkingUnverum
         public const string GameBananaUrl = "https://gamebanana.com/games/21179";
         // SparkingZERO Mod Loader (SZModLib + ZeroSpark)
         public const int ModLoaderGameBananaId = 559777;
+        // Vanilla Song Loader, needed by music packs (.acb + .json)
+        public const int SongLoaderGameBananaId = 743411;
+        public const string SongLoaderName = "VanillaSongLoader";
         // GameBanana categories used by the browser filters
         public const int ZeroSparkJsonCategory = 33583;
         public const int SkinsCategory = 32453;
@@ -39,6 +42,9 @@ namespace SparkingUnverum
         // SZModLib loads plugins from SparkingZERO/Mods
         public string SZModLib => Path.Combine(Project, "Mods");
         public string ZeroSparkJson => Path.Combine(SZModLib, "ZeroSpark", "Json");
+        // Vanilla Song Loader: a SZModLib plugin (with BGMSlots.asi) that reads music packs from its Music folder
+        public string SongLoader => Path.Combine(SZModLib, SparkingGame.SongLoaderName);
+        public string SongLoaderMusic => Path.Combine(SongLoader, "Music");
         public string Content => Path.Combine(Project, "Content");
 
         public GamePaths(string exePath)

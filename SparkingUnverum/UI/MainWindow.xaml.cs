@@ -1,4 +1,4 @@
-using Microsoft.Win32;
+﻿using Microsoft.Win32;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -550,6 +550,7 @@ namespace SparkingUnverum
         }
 
         private bool installingModLoader;
+        private bool installingSongLoader;
         private async void Launch_Click(object sender, RoutedEventArgs e)
         {
             if (!Setup.IsComplete)
@@ -606,6 +607,28 @@ namespace SparkingUnverum
                     finally
                     {
                         installingModLoader = false;
+                    }
+                    return;
+                }
+            }
+            if (result.MissingSongLoader && !installingSongLoader)
+            {
+                if (MessageBox.Show(Loc.T("Build.InstallSongLoader", result.SongPacks), "Majin Unverum", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
+                {
+                    installingSongLoader = true;
+                    try
+                    {
+                        var folder = await new ModDownloader().DownloadById("Mod", SparkingGame.SongLoaderGameBananaId);
+                        if (folder != null)
+                        {
+                            EnableMod(folder);
+                            // Build again with the song loader
+                            Launch_Click(sender, e);
+                        }
+                    }
+                    finally
+                    {
+                        installingSongLoader = false;
                     }
                     return;
                 }
