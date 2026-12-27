@@ -101,6 +101,8 @@
   "Build.AddingAsi": "Añadiendo plugin ASI: {0}",
   "Build.AsiExists": "{0} ya está en la carpeta plugins del juego, se deja el que había",
   "Build.AsiReplaced": "{0} estaba puesto a mano en plugins: se cambia por el de {1} y el viejo va a Backups",
+  "Build.InBattleRules": "{0} de {1} no se pone: Battle Rules ({2}) ya lo trae dentro",
+  "Build.InBattleRulesHand": "{0} estaba puesto a mano y Battle Rules ({1}) ya lo trae: se aparta a Backups, sus carpetas de ajustes se quedan",
   "Build.AddingZeroSpark": "Añadiendo JSON de ZeroSpark: {0}",
   "Build.MissingModLoader": "Algunos mods activados necesitan el SparkingZERO Mod Loader y no está en el perfil",
   "Build.AddingSongPack": "Añadiendo pack de música de Vanilla Song Loader: {0} (de {1})",

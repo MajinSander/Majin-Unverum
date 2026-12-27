@@ -542,6 +542,8 @@ namespace SparkingUnverum
             var songPacks = 0;
             // .asi files put in plugins by hand that a mod replaces
             var handAsis = new List<string>();
+            // Battle Rules brings RecolorZ, Battle Stance, Easy Super Counters and Fighting Words inside: their own copies are left out
+            var battleRules = mods.FirstOrDefault(m => HasBattleRules(Path.Combine(Global.ModsPath, m.name)))?.name;
             List<string> zeroSparkJsons = null;
             var looseAssets = new List<(string File, string Folder)>();
             try
@@ -562,6 +564,14 @@ namespace SparkingUnverum
                         usesModLoader = true;
                     }
                     bool InPlugin(string file) => plugins.Any(p => file.StartsWith(p + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase));
+                    // A standalone copy of something Battle Rules already has: left out while Battle Rules is enabled
+                    bool InBattleRules(string path)
+                    {
+                        if (battleRules == null || mod.name == battleRules || !IncludedInBattleRules.Contains(Path.GetFileNameWithoutExtension(path)))
+                            return false;
+                        Global.logger.WriteLine(Loc.T("Build.InBattleRules", Path.GetFileName(path), mod.name, battleRules), LoggerType.Warning);
+                        return true;
+                    }
 
                     // Paks (with their utoc/ucas) go to ~mods in priority order
                     var folder = Path.Combine(paths.TildeMods, PriorityName(priority), mod.name);
@@ -595,16 +605,18 @@ namespace SparkingUnverum
                     foreach (var ue4ssModDirectory in Directory.GetDirectories(modPath, "*ue4ss", SearchOption.AllDirectories))
                     {
                         // Each lua mod folder is linked as a whole so its settings are kept
-                        foreach (var luaMod in Directory.GetDirectories(ue4ssModDirectory))
+                        var luaMods = Directory.GetDirectories(ue4ssModDirectory).Where(x => !InBattleRules(x)).ToList();
+                        foreach (var luaMod in luaMods)
                             deployment.Folder(luaMod, Path.Combine(paths.Ue4ssMods, Path.GetFileName(luaMod)), mod.name);
-                        foreach (var file in Directory.GetFiles(ue4ssModDirectory))
-                            if (!Path.GetFileName(file).Equals("mods.txt", StringComparison.OrdinalIgnoreCase))
-                                deployment.Copy(file, Path.Combine(paths.Ue4ssMods, Path.GetFileName(file)), mod.name);
-                        ue4ss = true;
+                        var ue4ssFiles = Directory.GetFiles(ue4ssModDirectory).Where(x => !Path.GetFileName(x).Equals("mods.txt", StringComparison.OrdinalIgnoreCase)).ToList();
+                        foreach (var file in ue4ssFiles)
+                            deployment.Copy(file, Path.Combine(paths.Ue4ssMods, Path.GetFileName(file)), mod.name);
+                        if (luaMods.Count > 0 || ue4ssFiles.Count > 0)
+                            ue4ss = true;
                     }
                     // Mods packed like the game folder ("merge with your root"): their UE4SS mods are in Binaries\Win64\Mods.
                     // The ones UE4SS brings itself are skipped, Majin Unverum installs its own UE4SS
-                    foreach (var rootMods in RootUe4ssMods(modPath))
+                    foreach (var rootMods in RootUe4ssMods(modPath).Where(x => !InBattleRules(x)))
                     {
                         deployment.Folder(rootMods, Path.Combine(paths.Ue4ssMods, Path.GetFileName(rootMods)), mod.name);
                         ue4ss = true;
@@ -622,6 +634,8 @@ namespace SparkingUnverum
                         foreach (var file in Directory.GetFiles(asiFolder, "*", SearchOption.TopDirectoryOnly)
                             .Where(x => Path.GetExtension(x).Equals(".asi", StringComparison.OrdinalIgnoreCase) || Path.GetExtension(x).Equals(".ini", StringComparison.OrdinalIgnoreCase)))
                         {
+                            if (InBattleRules(file))
+                                continue;
                             var target = Path.Combine(paths.AsiPlugins, Path.GetFileName(file));
                             if (File.Exists(target) && !old.Contains(target) && !deployment.Plan.ContainsKey(target))
                             {
@@ -691,6 +705,19 @@ namespace SparkingUnverum
                         }
                     }
                 }
+
+                // RecolorZ, Battle Stance or Easy Super Counters put in plugins by hand: only the .asi is moved out, as Battle Rules asks.
+                // Their folders (ColourEditor, SelectPoses) stay, Battle Rules takes the colours and poses from them
+                if (battleRules != null)
+                    foreach (var name in IncludedInBattleRules.Where(x => x.StartsWith("DBSZ_", StringComparison.Ordinal)))
+                    {
+                        var asi = Path.Combine(paths.AsiPlugins, name + ".asi");
+                        if (File.Exists(asi) && !old.Contains(asi) && !deployment.Plan.ContainsKey(asi))
+                        {
+                            handAsis.Add(asi);
+                            Global.logger.WriteLine(Loc.T("Build.InBattleRulesHand", name + ".asi", battleRules), LoggerType.Warning);
+                        }
+                    }
 
                 // UE4SS itself is only installed when a mod needs it
                 var ue4ssSource = ue4ss ? Dependencies.Ue4ss() : null;
@@ -848,6 +875,15 @@ namespace SparkingUnverum
                 .Where(d => Path.GetFileName(Path.GetDirectoryName(d)).Equals("Win64", StringComparison.OrdinalIgnoreCase))
                 .SelectMany(Directory.GetDirectories)
                 .Where(d => !DefaultUe4ssMods.Contains(Path.GetFileName(d), StringComparer.OrdinalIgnoreCase));
+
+        // Standalone mods Battle Rules (Shenron's Wish) includes since V5.0: RecolorZ, Battle Stance, Easy Super Counters and Fighting Words
+        private static readonly HashSet<string> IncludedInBattleRules = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "DBSZ_ColourEditor", "DBSZ_SelectPoses", "DBSZ_EasySuperCounters", "FightingWords"
+        };
+
+        public static bool HasBattleRules(string modPath) =>
+            Directory.Exists(modPath) && Directory.EnumerateFiles(modPath, "DBSZ_BattleRules.asi", AllNoLinks).Any();
 
         // The signature/UTOC bypass Majin Unverum installs itself
         private static bool IsBypass(string file) => Path.GetFileName(file).Equals("DBSparkingZeroUTOCBypass.asi", StringComparison.OrdinalIgnoreCase);
