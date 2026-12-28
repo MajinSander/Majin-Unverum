@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -85,7 +85,8 @@ namespace SparkingUnverum
                         result.ModFiles++;
                     continue;
                 }
-                if (extension == ".pak" || LooseAssetExtensions.Contains(extension) || extension == ".json" && ModLoader.IsZeroSparkJson(file))
+                if (extension == ".pak" || LooseAssetExtensions.Contains(extension) || ModLoader.IsSongPackFile(file)
+                    || extension == ".json" && ModLoader.IsZeroSparkJson(file))
                 {
                     result.ModFiles++;
                     continue;

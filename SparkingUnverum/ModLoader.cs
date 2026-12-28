@@ -15,6 +15,9 @@ namespace SparkingUnverum
         public bool Success;
         // SparkingZERO Mod Loader (SZModLib/ZeroSpark) is needed by some enabled mods but isn't part of the loadout
         public bool MissingModLoader;
+        // Music packs are enabled but Vanilla Song Loader isn't in the loadout nor in the game
+        public bool MissingSongLoader;
+        public int SongPacks;
         public int Conflicts;
         public int Linked;
         public int Copied;
@@ -536,6 +539,11 @@ namespace SparkingUnverum
             var priority = 0;
             var ue4ss = false;
             var usesModLoader = false;
+            var songPacks = 0;
+            // .asi files put in plugins by hand that a mod replaces
+            var handAsis = new List<string>();
+            // Battle Rules brings RecolorZ, Battle Stance, Easy Super Counters and Fighting Words inside: their own copies are left out
+            var battleRules = mods.FirstOrDefault(m => HasBattleRules(Path.Combine(Global.ModsPath, m.name)))?.name;
             List<string> zeroSparkJsons = null;
             var looseAssets = new List<(string File, string Folder)>();
             try
@@ -556,6 +564,14 @@ namespace SparkingUnverum
                         usesModLoader = true;
                     }
                     bool InPlugin(string file) => plugins.Any(p => file.StartsWith(p + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase));
+                    // A standalone copy of something Battle Rules already has: left out while Battle Rules is enabled
+                    bool InBattleRules(string path)
+                    {
+                        if (battleRules == null || mod.name == battleRules || !IncludedInBattleRules.Contains(Path.GetFileNameWithoutExtension(path)))
+                            return false;
+                        Global.logger.WriteLine(Loc.T("Build.InBattleRules", Path.GetFileName(path), mod.name, battleRules), LoggerType.Warning);
+                        return true;
+                    }
 
                     // Paks (with their utoc/ucas) go to ~mods in priority order
                     var folder = Path.Combine(paths.TildeMods, PriorityName(priority), mod.name);
@@ -589,16 +605,18 @@ namespace SparkingUnverum
                     foreach (var ue4ssModDirectory in Directory.GetDirectories(modPath, "*ue4ss", SearchOption.AllDirectories))
                     {
                         // Each lua mod folder is linked as a whole so its settings are kept
-                        foreach (var luaMod in Directory.GetDirectories(ue4ssModDirectory))
+                        var luaMods = Directory.GetDirectories(ue4ssModDirectory).Where(x => !InBattleRules(x)).ToList();
+                        foreach (var luaMod in luaMods)
                             deployment.Folder(luaMod, Path.Combine(paths.Ue4ssMods, Path.GetFileName(luaMod)), mod.name);
-                        foreach (var file in Directory.GetFiles(ue4ssModDirectory))
-                            if (!Path.GetFileName(file).Equals("mods.txt", StringComparison.OrdinalIgnoreCase))
-                                deployment.Copy(file, Path.Combine(paths.Ue4ssMods, Path.GetFileName(file)), mod.name);
-                        ue4ss = true;
+                        var ue4ssFiles = Directory.GetFiles(ue4ssModDirectory).Where(x => !Path.GetFileName(x).Equals("mods.txt", StringComparison.OrdinalIgnoreCase)).ToList();
+                        foreach (var file in ue4ssFiles)
+                            deployment.Copy(file, Path.Combine(paths.Ue4ssMods, Path.GetFileName(file)), mod.name);
+                        if (luaMods.Count > 0 || ue4ssFiles.Count > 0)
+                            ue4ss = true;
                     }
                     // Mods packed like the game folder ("merge with your root"): their UE4SS mods are in Binaries\Win64\Mods.
                     // The ones UE4SS brings itself are skipped, Majin Unverum installs its own UE4SS
-                    foreach (var rootMods in RootUe4ssMods(modPath))
+                    foreach (var rootMods in RootUe4ssMods(modPath).Where(x => !InBattleRules(x)))
                     {
                         deployment.Folder(rootMods, Path.Combine(paths.Ue4ssMods, Path.GetFileName(rootMods)), mod.name);
                         ue4ss = true;
@@ -616,16 +634,40 @@ namespace SparkingUnverum
                         foreach (var file in Directory.GetFiles(asiFolder, "*", SearchOption.TopDirectoryOnly)
                             .Where(x => Path.GetExtension(x).Equals(".asi", StringComparison.OrdinalIgnoreCase) || Path.GetExtension(x).Equals(".ini", StringComparison.OrdinalIgnoreCase)))
                         {
+                            if (InBattleRules(file))
+                                continue;
                             var target = Path.Combine(paths.AsiPlugins, Path.GetFileName(file));
-                            // Never replace files that were already in the game, like the UTOC bypass itself
                             if (File.Exists(target) && !old.Contains(target) && !deployment.Plan.ContainsKey(target))
                             {
-                                Global.logger.WriteLine(Loc.T("Build.AsiExists", Path.GetFileName(file)), LoggerType.Info);
-                                continue;
+                                // The UTOC bypass and .ini files already in the game (settings) are never replaced
+                                if (!Path.GetExtension(file).Equals(".asi", StringComparison.OrdinalIgnoreCase) || IsBypass(target))
+                                {
+                                    Global.logger.WriteLine(Loc.T("Build.AsiExists", Path.GetFileName(file)), LoggerType.Info);
+                                    continue;
+                                }
+                                // An older copy put there by hand: the mod's version replaces it, the old one goes to Backups
+                                if (!ArchiveHelper.SameContent(file, target))
+                                {
+                                    handAsis.Add(target);
+                                    Global.logger.WriteLine(Loc.T("Build.AsiReplaced", Path.GetFileName(file), mod.name), LoggerType.Info);
+                                }
                             }
                             Global.logger.WriteLine(Loc.T("Build.AddingAsi", Path.GetFileName(file)), LoggerType.Info);
                             deployment.Copy(file, target, mod.name);
                         }
+
+                    // Vanilla Song Loader music packs (.acb with its .json) go to the Music folder of the loader,
+                    // which is then installed file by file instead of as a link
+                    foreach (var pack in SongPackFiles(modPath).Where(x => !InPlugin(x)))
+                    {
+                        deployment.Copy(pack, Path.Combine(paths.SongLoaderMusic, Path.GetFileName(pack)), mod.name);
+                        if (Path.GetExtension(pack).Equals(".acb", StringComparison.OrdinalIgnoreCase))
+                        {
+                            Global.logger.WriteLine(Loc.T("Build.AddingSongPack", Path.GetFileNameWithoutExtension(pack), mod.name), LoggerType.Info);
+                            songPacks++;
+                        }
+                        usesModLoader = true;
+                    }
 
                     // ReShade, upscalers and dll injectors are never put in the game by a build: say so instead of keeping quiet
                     var leftOut = ModInspector.Inspect(modPath);
@@ -664,6 +706,19 @@ namespace SparkingUnverum
                     }
                 }
 
+                // RecolorZ, Battle Stance or Easy Super Counters put in plugins by hand: only the .asi is moved out, as Battle Rules asks.
+                // Their folders (ColourEditor, SelectPoses) stay, Battle Rules takes the colours and poses from them
+                if (battleRules != null)
+                    foreach (var name in IncludedInBattleRules.Where(x => x.StartsWith("DBSZ_", StringComparison.Ordinal)))
+                    {
+                        var asi = Path.Combine(paths.AsiPlugins, name + ".asi");
+                        if (File.Exists(asi) && !old.Contains(asi) && !deployment.Plan.ContainsKey(asi))
+                        {
+                            handAsis.Add(asi);
+                            Global.logger.WriteLine(Loc.T("Build.InBattleRulesHand", name + ".asi", battleRules), LoggerType.Warning);
+                        }
+                    }
+
                 // UE4SS itself is only installed when a mod needs it
                 var ue4ssSource = ue4ss ? Dependencies.Ue4ss() : null;
                 if (ue4ss)
@@ -695,6 +750,13 @@ namespace SparkingUnverum
                 if (ue4ss)
                     keep.Add(Path.Combine(paths.Ue4ssMods, "mods.txt"));
                 result.Removed += Clean(paths, keep, old, movies, splash, sound);
+                if (handAsis.Count > 0)
+                {
+                    var backupRoot = Path.Combine(Global.BackupsPath, DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss"));
+                    foreach (var asi in handAsis)
+                        MoveToBackup(asi, paths, backupRoot);
+                    Global.logger.WriteLine(Loc.T("Build.BackedUp", handAsis.Count, backupRoot), LoggerType.Warning);
+                }
                 Execute(deployment, result);
                 manifest.Files.AddRange(deployment.Plan.Keys);
 
@@ -764,6 +826,14 @@ namespace SparkingUnverum
                     result.MissingModLoader = true;
                     Global.logger.WriteLine(Loc.T("Build.MissingModLoader"), LoggerType.Warning);
                 }
+                // Music packs without the loader do nothing: it is either in an enabled mod or was put in the game by hand
+                result.SongPacks = songPacks;
+                if (songPacks > 0 && !deployment.AllFolders.ContainsKey(paths.SongLoader)
+                    && !(File.Exists(Path.Combine(paths.SongLoader, SparkingGame.SongLoaderName + ".uplugin")) && !previous.Folders.ContainsKey(paths.SongLoader)))
+                {
+                    result.MissingSongLoader = true;
+                    Global.logger.WriteLine(Loc.T("Build.MissingSongLoader", songPacks), LoggerType.Warning);
+                }
                 result.Conflicts = deployment.Conflicts;
                 result.Success = true;
                 Global.logger.WriteLine(Loc.T("Build.Summary", result.Linked, result.Copied, result.Unchanged, result.Removed,
@@ -805,6 +875,44 @@ namespace SparkingUnverum
                 .Where(d => Path.GetFileName(Path.GetDirectoryName(d)).Equals("Win64", StringComparison.OrdinalIgnoreCase))
                 .SelectMany(Directory.GetDirectories)
                 .Where(d => !DefaultUe4ssMods.Contains(Path.GetFileName(d), StringComparer.OrdinalIgnoreCase));
+
+        // Standalone mods Battle Rules (Shenron's Wish) includes since V5.0: RecolorZ, Battle Stance, Easy Super Counters and Fighting Words
+        private static readonly HashSet<string> IncludedInBattleRules = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "DBSZ_ColourEditor", "DBSZ_SelectPoses", "DBSZ_EasySuperCounters", "FightingWords"
+        };
+
+        public static bool HasBattleRules(string modPath) =>
+            Directory.Exists(modPath) && Directory.EnumerateFiles(modPath, "DBSZ_BattleRules.asi", AllNoLinks).Any();
+
+        // The signature/UTOC bypass Majin Unverum installs itself
+        private static bool IsBypass(string file) => Path.GetFileName(file).Equals("DBSparkingZeroUTOCBypass.asi", StringComparison.OrdinalIgnoreCase);
+
+        // Files of Vanilla Song Loader music packs in a folder: each .acb with the .json of the same name next to it
+        public static List<string> SongPackFiles(string folder)
+        {
+            var result = new List<string>();
+            foreach (var acb in Directory.GetFiles(folder, "*.acb", AllNoLinks))
+            {
+                if (!IsSongPackFile(acb))
+                    continue;
+                result.Add(acb);
+                result.Add(Path.ChangeExtension(acb, ".json"));
+            }
+            return result;
+        }
+
+        // A .acb of a music pack or its .json: the builder of Vanilla Song Loader always makes both with the same name
+        public static bool IsSongPackFile(string file)
+        {
+            var extension = Path.GetExtension(file).ToLowerInvariant();
+            if (extension != ".acb" && extension != ".json")
+                return false;
+            var acb = Path.ChangeExtension(file, ".acb");
+            var json = Path.ChangeExtension(file, ".json");
+            // A ZeroSpark json is never a music pack, even with a .acb of its name
+            return File.Exists(acb) && File.Exists(json) && !IsZeroSparkJson(json);
+        }
 
         internal static bool IsZeroSparkJson(string file)
         {
